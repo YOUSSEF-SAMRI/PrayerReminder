@@ -6,53 +6,41 @@ import com.tawkit.b.model.ContentType;
 import com.tawkit.b.rotation.ContentRotator;
 import com.tawkit.b.storage.ContentRepository;
 import com.tawkit.b.storage.DefaultContents;
+import com.tawkit.core.MainWindow;
 
-import javax.swing.BorderFactory;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.SwingConstants;
+import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
-import java.awt.ComponentOrientation;
-import java.awt.Font;
+import java.awt.BorderLayout;
 
-/** Démo jetable : une fenêtre qui fait tourner des contenus. Sert à comprendre Swing. */
+/** Démo : le TextBanner posé dans la vraie fenêtre principale de Marwa. */
 public class BannerDemo {
 
     public static void main(String[] args) {
         ContentRepository repository = new ContentRepository();
         repository.replaceAll(DefaultContents.load());
-        for (int n = 1; n <= 3; n++) {
-            repository.add(new ContentItem(ContentType.AYAH, "نص تجريبي " + n, null, ContentContext.ANY, null));
-        }
+        repository.add(new ContentItem(ContentType.AYAH, "نص تجريبي قصير", null, ContentContext.ANY, null));
+        repository.add(new ContentItem(ContentType.AYAH, "نص تجريبي طويل ".repeat(20), null, ContentContext.ANY, null));
         ContentRotator rotator = new ContentRotator(repository);
 
         SwingUtilities.invokeLater(() -> createAndShow(rotator));
     }
 
     private static void createAndShow(ContentRotator rotator) {
-        JFrame frame = new JFrame("Tawkit - démo du bandeau");
-        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        MainWindow window = new MainWindow();
 
-        JLabel label = new JLabel("", SwingConstants.CENTER);
-        label.setComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
-        label.setFont(new Font("Dialog", Font.PLAIN, 36));
-        label.setBorder(BorderFactory.createEmptyBorder(40, 40, 40, 40));
+        TextBanner banner = new TextBanner();
+        JPanel zone = window.getBannerZone();
+        zone.removeAll();                       // on retire l'étiquette provisoire
+        zone.setLayout(new BorderLayout());
+        zone.add(banner, BorderLayout.CENTER);
 
-        frame.add(label);
-        frame.setSize(800, 300);
-        frame.setLocationRelativeTo(null);
-
-        Timer timer = new Timer(3000, event -> showNext(rotator, label));
+        Timer timer = new Timer(4000, event ->
+                rotator.next(ContentType.AYAH, ContentContext.ANY)
+                       .ifPresent(item -> banner.showText(item.getText())));
         timer.setInitialDelay(0);
         timer.start();
 
-        frame.setVisible(true);
-    }
-
-    private static void showNext(ContentRotator rotator, JLabel label) {
-        rotator.next(ContentType.AYAH, ContentContext.ANY).ifPresentOrElse(
-                item -> label.setText(item.getText()),
-                () -> label.setText("(aucun contenu)"));
+        window.setVisible(true);
     }
 }
