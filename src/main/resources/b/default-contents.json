@@ -1,0 +1,35 @@
+[
+  {
+    "id": "default-ayah-01",
+    "type": "AYAH",
+    "text": "نص تجريبي للآية",
+    "source": "PROVISOIRE : à remplacer par un texte validé",
+    "context": "ANY",
+    "active": true
+  },
+  {
+    "id": "default-dua-01",
+    "type": "DUA",
+    "text": "نص تجريبي للدعاء",
+    "source": "PROVISOIRE : à remplacer par un texte validé",
+    "context": "AFTER_ADHAN",
+    "active": true
+  },
+  {
+    "id": "default-hadith-01",
+    "type": "HADITH",
+    "text": "نص تجريبي للحديث",
+    "source": "PROVISOIRE : à remplacer par un texte validé",
+    "context": "ANY",
+    "active": true
+  },
+  {
+    "id": "default-dhikr-01",
+    "type": "DHIKR",
+    "text": "نص تجريبي للذكر",
+    "source": "PROVISOIRE : à remplacer par un texte validé",
+    "context": "AFTER_PRAYER",
+    "repetitions": 33,
+    "active": true
+  }
+]
