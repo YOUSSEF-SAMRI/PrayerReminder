@@ -72,4 +72,14 @@ class ContentRepositoryTest {
         assertThrows(UnsupportedOperationException.class,
                 () -> repo.findAll().clear());
     }
+        @Test
+    void replaceAllRemplaceToutLeContenu() {
+        repo.add(item(ContentType.AYAH));
+        ContentItem nouveau = item(ContentType.DUA);
+
+        repo.replaceAll(List.of(nouveau));
+
+        assertEquals(1, repo.findAll().size());
+        assertSame(nouveau, repo.findAll().get(0));
+    }
 }

@@ -52,4 +52,10 @@ public class ContentRepository {
         }
         return result;
     }
+        /** Remplace tout le contenu (utilisé après lecture du fichier). */
+    public void replaceAll(List<ContentItem> newItems) {
+        Objects.requireNonNull(newItems, "newItems obligatoire");
+        items.clear();
+        items.addAll(newItems);
+    }
 }
