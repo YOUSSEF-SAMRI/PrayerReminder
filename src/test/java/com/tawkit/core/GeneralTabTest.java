@@ -87,4 +87,22 @@ class GeneralTabTest {
             assertEquals(true, key.startsWith("c."), key);
         }
     }
+
+    @Test
+    void hijriOffsetDefaultsToZero() {
+        tab.load(config);
+
+        assertEquals("0", tab.getValues().get(HeaderInfo.KEY_HIJRI_OFFSET));
+    }
+
+    @Test
+    void hijriOffsetRoundTripsAndIsClamped() {
+        config.set(HeaderInfo.KEY_HIJRI_OFFSET, "-1");
+        tab.load(config);
+        assertEquals("-1", tab.getValues().get(HeaderInfo.KEY_HIJRI_OFFSET));
+
+        config.set(HeaderInfo.KEY_HIJRI_OFFSET, "9");
+        tab.load(config);
+        assertEquals("2", tab.getValues().get(HeaderInfo.KEY_HIJRI_OFFSET), "plafonné à +2");
+    }
 }

@@ -16,8 +16,9 @@ import java.util.Map;
 
 /**
  * Onglet « Général » de la fenêtre admin (tâche C5) : nom de la mosquée, décalage
- * d'horloge, langue, thème et volume. Clés : {@code c.mosque.name},
- * {@code c.clock.offsetMin}, {@code c.lang}, {@code c.theme}, {@code c.volume}.
+ * d'horloge, langue, thème, volume et correction de la date hijri (C6).
+ * Clés : {@code c.mosque.name}, {@code c.clock.offsetMin}, {@code c.lang},
+ * {@code c.theme}, {@code c.volume} et {@code c.hijri.offset}.
  */
 public class GeneralTab implements AdminTab {
 
@@ -42,6 +43,9 @@ public class GeneralTab implements AdminTab {
     // À compléter avec les vrais thèmes quand C7 sera fait.
     private final JComboBox<String> theme = new JComboBox<>(new String[]{"light", "dark", "green"});
     private final JSlider volume = new JSlider(0, 100, DEFAULT_VOLUME);
+    private final JSpinner hijriOffset = new JSpinner(
+            new SpinnerNumberModel(0, -HijriCalendar.MAX_OFFSET, HijriCalendar.MAX_OFFSET, 1));
+    // Doit rester après tous les composants : buildPanel() les utilise.
     private final JPanel panel = buildPanel();
 
     @Override
@@ -61,6 +65,8 @@ public class GeneralTab implements AdminTab {
         lang.setSelectedItem(config.get(KEY_LANG, DEFAULT_LANG));
         theme.setSelectedItem(config.get(KEY_THEME, DEFAULT_THEME));
         volume.setValue(clamp(config.getInt(KEY_VOLUME, DEFAULT_VOLUME), 0, 100));
+        hijriOffset.setValue(clamp(config.getInt(HeaderInfo.KEY_HIJRI_OFFSET, 0),
+                -HijriCalendar.MAX_OFFSET, HijriCalendar.MAX_OFFSET));
     }
 
     @Override
@@ -71,6 +77,7 @@ public class GeneralTab implements AdminTab {
         values.put(KEY_LANG, String.valueOf(lang.getSelectedItem()));
         values.put(KEY_THEME, String.valueOf(theme.getSelectedItem()));
         values.put(KEY_VOLUME, String.valueOf(volume.getValue()));
+        values.put(HeaderInfo.KEY_HIJRI_OFFSET, String.valueOf(hijriOffset.getValue()));
         return values;
     }
 
@@ -92,8 +99,9 @@ public class GeneralTab implements AdminTab {
         addRow(p, c, 2, "Langue", lang);
         addRow(p, c, 3, "Thème", theme);
         addRow(p, c, 4, "Volume", volume);
+        addRow(p, c, 5, "Correction date hijri (jours)", hijriOffset);
         // Pousse tout vers le haut.
-        c.gridx = 0; c.gridy = 5; c.weighty = 1;
+        c.gridx = 0; c.gridy = 6; c.weighty = 1;
         p.add(new JLabel(), c);
         return p;
     }
