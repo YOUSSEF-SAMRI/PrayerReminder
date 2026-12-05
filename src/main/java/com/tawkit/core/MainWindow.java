@@ -26,8 +26,8 @@ import java.awt.GridBagLayout;
  */
 public class MainWindow extends JFrame {
 
-    /** Hauteur de la zone d'en-tête, en pixels. */
-    private static final int HEADER_HEIGHT = 100;
+    /** Hauteur de la zone d'en-tête, en pixels (nom, grande horloge et deux dates). */
+    private static final int HEADER_HEIGHT = 170;
 
     /** Hauteur de la zone du bandeau de texte, en pixels. */
     private static final int BANNER_HEIGHT = 120;
