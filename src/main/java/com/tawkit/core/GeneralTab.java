@@ -19,6 +19,8 @@ import java.util.Map;
  * d'horloge, langue, thème, volume et correction de la date hijri (C6).
  * Clés : {@code c.mosque.name}, {@code c.clock.offsetMin}, {@code c.lang},
  * {@code c.theme}, {@code c.volume} et {@code c.hijri.offset}.
+ *
+ * <p>La liste des thèmes vient de {@link Themes} (C7) : ajouter un thème là-bas suffit.
  */
 public class GeneralTab implements AdminTab {
 
@@ -40,8 +42,7 @@ public class GeneralTab implements AdminTab {
     private final JTextField name = new JTextField(24);
     private final JSpinner offset = new JSpinner(new SpinnerNumberModel(0, -MAX_OFFSET, MAX_OFFSET, 1));
     private final JComboBox<String> lang = new JComboBox<>(new String[]{"ar", "fr", "en"});
-    // À compléter avec les vrais thèmes quand C7 sera fait.
-    private final JComboBox<String> theme = new JComboBox<>(new String[]{"light", "dark", "green"});
+    private final JComboBox<String> theme = new JComboBox<>(Themes.names().toArray(new String[0]));
     private final JSlider volume = new JSlider(0, 100, DEFAULT_VOLUME);
     private final JSpinner hijriOffset = new JSpinner(
             new SpinnerNumberModel(0, -HijriCalendar.MAX_OFFSET, HijriCalendar.MAX_OFFSET, 1));

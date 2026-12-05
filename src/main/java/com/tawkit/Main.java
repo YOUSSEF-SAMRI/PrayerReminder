@@ -17,6 +17,7 @@ import com.tawkit.core.Pbkdf2AuthService;
 import com.tawkit.core.PropertiesConfigService;
 import com.tawkit.core.SimpleEventBus;
 import com.tawkit.core.SoundPlayer;
+import com.tawkit.core.ThemeService;
 
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
@@ -77,6 +78,11 @@ public class Main {
         headerZone.setLayout(new BorderLayout());     // la zone était centrée (GridBagLayout)
         headerZone.add(header, BorderLayout.CENTER);
         admin.bindDoubleClick(header.getNameLabel()); // double-clic sur le nom = admin
+
+        // 6. Le thème (C7) : peint toute la fenêtre, et la repeint quand c.theme change.
+        //    Doit venir après les étapes qui remplissent les zones, pour les peindre aussi.
+        ThemeService themes = new ThemeService(config, window.getContentPane());
+        themes.apply();
 
         window.setVisible(true);
     }
