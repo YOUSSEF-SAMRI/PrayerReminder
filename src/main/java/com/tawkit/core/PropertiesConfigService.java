@@ -6,7 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.*;
 
-public class PropertiesConfigService implements ConfigService, AutoCloseable {
+public class PropertiesConfigService implements TransferableConfig, AutoCloseable {
 
     public static final int SCHEMA_VERSION = 1;
     static final String SCHEMA_KEY = "core.schemaVersion";
@@ -65,6 +65,16 @@ public class PropertiesConfigService implements ConfigService, AutoCloseable {
         if (Objects.equals(old, value)) return;
         values.setProperty(key, value);
         dirty = true;
+        notifyListeners(key, value);
+    }
+
+    @Override
+    public void addListener(String prefix, ConfigListener listener) {
+        listeners.add(new Entry(prefix, listener));
+    }
+
+    /** Prévient les écouteurs de la clé ; une erreur dans l'un d'eux n'arrête pas les autres. */
+    private void notifyListeners(String key, String value) {
         for (Entry e : listeners) {
             if (key.startsWith(e.prefix())) {
                 try {
@@ -76,9 +86,27 @@ public class PropertiesConfigService implements ConfigService, AutoCloseable {
         }
     }
 
+    // ---------- Export / import (C11) ----------
+
     @Override
-    public void addListener(String prefix, ConfigListener listener) {
-        listeners.add(new Entry(prefix, listener));
+    public synchronized Map<String, String> snapshot() {
+        Map<String, String> copy = new TreeMap<>();
+        for (String key : values.stringPropertyNames()) {
+            copy.put(key, values.getProperty(key));
+        }
+        return copy;
+    }
+
+    @Override
+    public synchronized void replaceAll(Map<String, String> newValues) {
+        for (String key : snapshot().keySet()) {
+            if (!newValues.containsKey(key) && !SCHEMA_KEY.equals(key)) {
+                values.remove(key);
+                dirty = true;
+                notifyListeners(key, null);   // clé supprimée : plus de valeur
+            }
+        }
+        newValues.forEach(this::set);
     }
 
     // ---------- Sauvegarde atomique ----------

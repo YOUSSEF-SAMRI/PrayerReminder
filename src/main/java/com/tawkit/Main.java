@@ -9,13 +9,15 @@ import com.tawkit.core.AudioService;
 import com.tawkit.core.AudioTab;
 import com.tawkit.core.AuditLog;
 import com.tawkit.core.AuthService;
-import com.tawkit.core.ConfigService;
+import com.tawkit.core.BackupTab;
 import com.tawkit.core.EventBus;
+import com.tawkit.core.FullscreenService;
 import com.tawkit.core.GeneralTab;
 import com.tawkit.core.HeaderPanel;
 import com.tawkit.core.MainWindow;
 import com.tawkit.core.Pbkdf2AuthService;
 import com.tawkit.core.PropertiesConfigService;
+import com.tawkit.core.SettingsTransfer;
 import com.tawkit.core.SimpleEventBus;
 import com.tawkit.core.SoundPlayer;
 import com.tawkit.core.ThemeService;
@@ -52,11 +54,12 @@ public class Main {
 
     private static void start() {
         // 1. Les services partagés
-        ConfigService config = new PropertiesConfigService(DATA_DIR.resolve("config.properties"));
+        PropertiesConfigService config = new PropertiesConfigService(DATA_DIR.resolve("config.properties"));
         EventBus bus = new SimpleEventBus();
         AuditLog audit = new AuditLog(DATA_DIR.resolve("audit.log"));
         AuthService auth = new Pbkdf2AuthService(config);
         AdminSettings settings = new AdminSettings(config, audit);
+        SettingsTransfer transfer = new SettingsTransfer(config, audit);
 
         // 2. L'audio (C8) : un seul lecteur, partagé par le service et l'onglet admin,
         //    pour qu'un « Tester » ne se superpose jamais à un adhan en cours.
@@ -65,7 +68,8 @@ public class Main {
                 message -> System.err.println("Audio : " + message)); // s'abonne tout seul au bus
 
         // 3. Les onglets admin : un par module. Youssef et Meriem ajouteront le leur ici.
-        List<AdminTab> tabs = List.of(new GeneralTab(), new AppearanceTab(), new AudioTab(player));
+        List<AdminTab> tabs = List.of(new GeneralTab(), new AppearanceTab(), new AudioTab(player),
+                new BackupTab(transfer));
 
         // 4. La fenêtre principale et l'accès admin
         MainWindow window = new MainWindow();
@@ -86,6 +90,10 @@ public class Main {
         ThemeService themes = new ThemeService(config, window.getContentPane(),
                 window::setBackgroundImage);
         themes.apply();
+
+        // 7. Le plein écran TV (C7) : appliqué avant l'ouverture, puis à chaque changement.
+        FullscreenService fullscreen = new FullscreenService(config, window::setFullscreen);
+        fullscreen.apply();
 
         window.setVisible(true);
     }

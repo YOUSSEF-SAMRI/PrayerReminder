@@ -7,6 +7,7 @@ import javax.swing.JPanel;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.GraphicsEnvironment;
 import java.awt.GridBagLayout;
 import java.awt.image.BufferedImage;
 
@@ -23,7 +24,8 @@ import java.awt.image.BufferedImage;
  * </ul>
  *
  * <p>Le fond de la fenêtre est un {@link BackgroundPanel} : couleur du thème, ou image
- * de fond choisie par l'admin (voir {@link #setBackgroundImage}).</p>
+ * de fond choisie par l'admin (voir {@link #setBackgroundImage}). Elle peut aussi passer en
+ * plein écran sans bordures pour la TV (voir {@link #setFullscreen}).</p>
  *
  * <p>Pour l'instant, les zones ne contiennent qu'une étiquette. Chaque module
  * les remplira avec son propre contenu via les accesseurs publics.</p>
@@ -38,6 +40,9 @@ public class MainWindow extends JFrame {
 
     /** Espace entre les zones et autour de la fenêtre, en pixels. */
     private static final int GAP = 8;
+
+    /** Taille de la fenêtre en mode normal. */
+    private static final Dimension NORMAL_SIZE = new Dimension(1280, 720);
 
     /** Fond de la fenêtre : contient les trois zones. */
     private final BackgroundPanel background = new BackgroundPanel(new BorderLayout(GAP, GAP));
@@ -67,7 +72,7 @@ public class MainWindow extends JFrame {
 
         // Fermer la fenêtre arrête tout le programme.
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setSize(1280, 720);
+        setSize(NORMAL_SIZE);
         // Centre la fenêtre sur l'écran.
         setLocationRelativeTo(null);
 
@@ -113,6 +118,37 @@ public class MainWindow extends JFrame {
      */
     public void setBackgroundImage(BufferedImage image) {
         background.setImage(image);
+    }
+
+    /**
+     * Passe en plein écran sans bordures (pour la TV), ou revient à la fenêtre normale.
+     *
+     * <p>Swing interdit de changer la barre de titre d'une fenêtre affichée : on la ferme
+     * ({@code dispose}), on change {@code setUndecorated}, puis on la rouvre. Sans effet si
+     * la fenêtre est déjà dans le mode demandé. Le raccourci F10 reste actif dans les deux modes.
+     *
+     * <p>Limite connue : sous Windows, la barre des tâches peut rester visible au-dessus de
+     * l'application. Le mode kiosque (C13) la masquera.
+     *
+     * @param fullscreen {@code true} pour le plein écran, {@code false} pour la fenêtre normale
+     */
+    public void setFullscreen(boolean fullscreen) {
+        if (isUndecorated() == fullscreen) {
+            return;                                  // déjà dans le bon mode
+        }
+        boolean wasVisible = isVisible();
+        dispose();                                   // obligatoire pour changer la décoration
+        setUndecorated(fullscreen);
+        if (fullscreen) {
+            setBounds(GraphicsEnvironment.getLocalGraphicsEnvironment()
+                    .getDefaultScreenDevice().getDefaultConfiguration().getBounds());
+        } else {
+            setSize(NORMAL_SIZE);
+            setLocationRelativeTo(null);
+        }
+        if (wasVisible) {
+            setVisible(true);
+        }
     }
 
     /** @return la zone d'en-tête (module C) */

@@ -80,4 +80,19 @@ class AppearanceTabTest {
             assertTrue(key.startsWith("c."), key);
         }
     }
+    @Test
+    void fullscreenIsOffByDefault() {
+        tab.load(config);
+
+        assertEquals("false", tab.getValues().get(FullscreenService.KEY_FULLSCREEN));
+    }
+
+    @Test
+    void fullscreenChoiceRoundTrips() {
+        config.set(FullscreenService.KEY_FULLSCREEN, "true");
+
+        tab.load(config);
+
+        assertEquals("true", tab.getValues().get(FullscreenService.KEY_FULLSCREEN));
+    }
 }
