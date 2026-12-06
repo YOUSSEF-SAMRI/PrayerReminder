@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -19,25 +20,32 @@ class BackgroundImageTest {
     @TempDir
     Path dir;
 
+    private final InMemoryConfig config = new InMemoryConfig();
+    private final I18n i18n = new I18n(config);     // langue par défaut : français
+
     private Path png(String name) throws IOException {
         Path file = dir.resolve(name);
         ImageIO.write(new BufferedImage(4, 4, BufferedImage.TYPE_INT_RGB), "png", file.toFile());
         return file;
     }
 
+    private String check(Path file) {
+        return BackgroundImage.check(file.toString(), i18n);
+    }
+
     @Test
     void validPngIsAcceptedAndLoaded() throws IOException {
-        String path = png("fond.png").toString();
+        Path file = png("fond.png");
 
-        assertNull(BackgroundImage.check(path));
-        BufferedImage image = BackgroundImage.load(path);
+        assertNull(check(file));
+        BufferedImage image = BackgroundImage.load(file.toString());
         assertNotNull(image);
         assertEquals(4, image.getWidth());
     }
 
     @Test
     void missingFileIsRefused() {
-        String error = BackgroundImage.check(dir.resolve("absent.png").toString());
+        String error = check(dir.resolve("absent.png"));
 
         assertNotNull(error);
         assertTrue(error.contains("introuvable"), error);
@@ -47,7 +55,7 @@ class BackgroundImageTest {
     void unsupportedExtensionIsRefused() throws IOException {
         Path gif = Files.writeString(dir.resolve("fond.gif"), "x");
 
-        assertTrue(BackgroundImage.check(gif.toString()).contains("format"));
+        assertTrue(check(gif).contains("format"));
     }
 
     @Test
@@ -55,17 +63,30 @@ class BackgroundImageTest {
         Path big = dir.resolve("gros.png");
         Files.write(big, new byte[(int) BackgroundImage.MAX_BYTES + 1]);
 
-        String error = BackgroundImage.check(big.toString());
+        String error = check(big);
 
         assertNotNull(error);
         assertTrue(error.contains("trop lourde"), error);
+        assertTrue(error.contains("1024"), error);
     }
 
     @Test
     void fileThatIsNotAnImageIsRefused() throws IOException {
         Path fake = Files.writeString(dir.resolve("faux.png"), "ceci n'est pas une image");
 
-        assertTrue(BackgroundImage.check(fake.toString()).contains("illisible"));
+        assertTrue(check(fake).contains("illisible"));
+    }
+
+    @Test
+    void errorMessagesFollowTheLanguage() {
+        Path missing = dir.resolve("absent.png");
+        String french = check(missing);
+        config.set(GeneralTab.KEY_LANG, "en");
+
+        String english = check(missing);
+
+        assertNotEquals(french, english);
+        assertTrue(english.contains("not found"), english);
     }
 
     @Test

@@ -20,8 +20,7 @@ class GeneralTabTest {
     void setUp() {
         assumeFalse(GraphicsEnvironment.isHeadless());
         config = new InMemoryConfig();
-        tab = new GeneralTab();
-    }
+        tab = new GeneralTab(new I18n(config));    }
 
     @Test
     void emptyConfigGivesDefaultValues() {

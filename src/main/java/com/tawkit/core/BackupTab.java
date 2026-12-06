@@ -27,22 +27,32 @@ import java.util.Map;
  * renvoie aucune valeur à enregistrer. Après un import ou une réinitialisation, la fenêtre
  * admin se ferme : les autres onglets affichaient d'anciennes valeurs, et un clic sur
  * « Enregistrer » les aurait réécrites par-dessus les nouveaux réglages.
+ *
+ * <p>Les textes viennent de {@link I18n} (C10).
  */
 public class BackupTab implements AdminTab {
 
     static final String DEFAULT_FILE_NAME = "tawkit-reglages.properties";
 
     private final SettingsTransfer transfer;
+    private final I18n i18n;
+    private final JLabel noteLabel = new JLabel();
+    private final JLabel pathsLabel = new JLabel();
+    private final JButton exportButton = new JButton();
+    private final JButton importButton = new JButton();
+    private final JButton resetButton = new JButton();
     private final JPanel panel;
 
-    public BackupTab(SettingsTransfer transfer) {
+    public BackupTab(SettingsTransfer transfer, I18n i18n) {
         this.transfer = transfer;
+        this.i18n = i18n;
         this.panel = buildPanel();
+        applyTexts();
     }
 
     @Override
     public String getTitle() {
-        return "Sauvegarde";
+        return i18n.t("backup.title");
     }
 
     @Override
@@ -52,13 +62,22 @@ public class BackupTab implements AdminTab {
 
     @Override
     public void load(ConfigService config) {
-        // rien à afficher : l'onglet ne montre pas de valeur
+        applyTexts();                      // rien d'autre à afficher : pas de valeur
     }
 
     /** Aucune valeur à enregistrer : les boutons agissent immédiatement. */
     @Override
     public Map<String, String> getValues() {
         return Map.of();
+    }
+
+    /** Réécrit tous les libellés dans la langue active. */
+    private void applyTexts() {
+        noteLabel.setText(i18n.t("backup.note"));
+        pathsLabel.setText(i18n.t("backup.paths"));
+        exportButton.setText(i18n.t("backup.export"));
+        importButton.setText(i18n.t("backup.import"));
+        resetButton.setText(i18n.t("backup.reset"));
     }
 
     private JPanel buildPanel() {
@@ -68,23 +87,20 @@ public class BackupTab implements AdminTab {
         c.anchor = GridBagConstraints.WEST;
         c.gridx = 0;
 
-        JButton export = new JButton("Exporter les réglages…");
-        JButton importer = new JButton("Importer des réglages…");
-        JButton reset = new JButton("Réinitialiser (réglages d'usine)…");
-        export.addActionListener(e -> export());
-        importer.addActionListener(e -> importSettings());
-        reset.addActionListener(e -> factoryReset());
+        exportButton.addActionListener(e -> export());
+        importButton.addActionListener(e -> importSettings());
+        resetButton.addActionListener(e -> factoryReset());
 
         c.gridy = 0;
-        p.add(new JLabel("Le mot de passe admin n'est ni exporté, ni modifié par un import ou une réinitialisation."), c);
+        p.add(noteLabel, c);
         c.gridy = 1;
-        p.add(export, c);
+        p.add(exportButton, c);
         c.gridy = 2;
-        p.add(importer, c);
+        p.add(importButton, c);
         c.gridy = 3;
-        p.add(reset, c);
+        p.add(resetButton, c);
         c.gridy = 4;
-        p.add(new JLabel("Les chemins de sons et d'images sont propres à chaque machine : à vérifier après un import."), c);
+        p.add(pathsLabel, c);
 
         // Pousse tout vers le haut.
         c.gridy = 5; c.weighty = 1;
@@ -92,10 +108,14 @@ public class BackupTab implements AdminTab {
         return p;
     }
 
+    private FileNameExtensionFilter filter() {
+        return new FileNameExtensionFilter(i18n.t("backup.fileFilter"), "properties");
+    }
+
     private void export() {
         JFileChooser chooser = new JFileChooser();
         chooser.setSelectedFile(new File(DEFAULT_FILE_NAME));
-        chooser.setFileFilter(new FileNameExtensionFilter("Réglages Tawkit (.properties)", "properties"));
+        chooser.setFileFilter(filter());
         if (chooser.showSaveDialog(panel) != JFileChooser.APPROVE_OPTION) {
             return;
         }
@@ -103,43 +123,41 @@ public class BackupTab implements AdminTab {
         if (!target.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".properties")) {
             target = target.resolveSibling(target.getFileName() + ".properties");
         }
-        if (Files.exists(target) && !confirm("Ce fichier existe déjà. Le remplacer ?")) {
+        if (Files.exists(target) && !confirm(i18n.t("backup.confirmOverwrite"))) {
             return;
         }
         try {
             transfer.export(target);
-            info("Réglages exportés vers :\n" + target);
+            info(i18n.t("backup.exported", target));
         } catch (IOException e) {
-            warn("Export impossible : " + e.getMessage());
+            warn(i18n.t("backup.exportFail", e.getMessage()));
         }
     }
 
     private void importSettings() {
         JFileChooser chooser = new JFileChooser();
-        chooser.setFileFilter(new FileNameExtensionFilter("Réglages Tawkit (.properties)", "properties"));
+        chooser.setFileFilter(filter());
         if (chooser.showOpenDialog(panel) != JFileChooser.APPROVE_OPTION) {
             return;
         }
-        if (!confirm("Importer ce fichier remplace TOUS les réglages actuels.\n"
-                + "Le mot de passe admin est conservé. Continuer ?")) {
+        if (!confirm(i18n.t("backup.confirmImport"))) {
             return;
         }
         String error = transfer.importFrom(chooser.getSelectedFile().toPath());
         if (error != null) {
-            warn("Import refusé : " + error + "\nRien n'a été modifié.");
+            warn(i18n.t("backup.importRefused", error));
             return;
         }
-        info("Réglages importés.\nLa fenêtre d'administration va se fermer : rouvrez-la pour voir les nouveaux réglages.");
+        info(i18n.t("backup.imported"));
         closeDialog();
     }
 
     private void factoryReset() {
-        if (!confirm("Tous les réglages vont être effacés (nom, thème, sons, horaires...).\n"
-                + "Le mot de passe admin est conservé. Continuer ?")) {
+        if (!confirm(i18n.t("backup.confirmReset"))) {
             return;
         }
         transfer.factoryReset();
-        info("Réglages d'usine rétablis.\nLa fenêtre d'administration va se fermer.");
+        info(i18n.t("backup.resetDone"));
         closeDialog();
     }
 
@@ -153,17 +171,17 @@ public class BackupTab implements AdminTab {
 
     private boolean confirm(String text) {
         return JOptionPane.showConfirmDialog(SwingUtilities.getWindowAncestor(panel), text,
-                "Sauvegarde", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE)
+                i18n.t("backup.title"), JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE)
                 == JOptionPane.YES_OPTION;
     }
 
     private void info(String text) {
         JOptionPane.showMessageDialog(SwingUtilities.getWindowAncestor(panel), text,
-                "Sauvegarde", JOptionPane.INFORMATION_MESSAGE);
+                i18n.t("backup.title"), JOptionPane.INFORMATION_MESSAGE);
     }
 
     private void warn(String text) {
         JOptionPane.showMessageDialog(SwingUtilities.getWindowAncestor(panel), text,
-                "Sauvegarde", JOptionPane.WARNING_MESSAGE);
+                i18n.t("backup.title"), JOptionPane.WARNING_MESSAGE);
     }
 }

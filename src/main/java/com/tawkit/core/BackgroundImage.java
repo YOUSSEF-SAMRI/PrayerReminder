@@ -16,6 +16,8 @@ import java.util.Locale;
  * jamais d'exception : une image absente, trop lourde ou illisible donne simplement
  * {@code null}, et l'écran garde la couleur du thème.
  *
+ * <p>Les messages d'erreur de {@link #check} sont traduits par {@link I18n} (C10).
+ *
  * <p>Limite connue : on mémorise le chemin d'origine, pas une copie. Si le fichier est
  * supprimé ou déplacé, l'écran retombe sur la couleur du thème.
  */
@@ -29,6 +31,10 @@ public final class BackgroundImage {
 
     static final List<String> EXTENSIONS = List.of(".jpg", ".jpeg", ".png");
 
+    /** Un défaut trouvé : la clé du texte à afficher et ses valeurs. */
+    private record Problem(String key, Object[] args) {
+    }
+
     private BackgroundImage() {
         // classe utilitaire : on ne l'instancie pas
     }
@@ -36,40 +42,16 @@ public final class BackgroundImage {
     /**
      * Vérifie un chemin d'image non vide.
      *
-     * @return un message d'erreur, ou {@code null} si l'image est utilisable
+     * @return un message d'erreur dans la langue active, ou {@code null} si l'image est utilisable
      */
-    public static String check(String path) {
-        Path file;
-        try {
-            file = Path.of(path);
-        } catch (InvalidPathException e) {
-            return "chemin invalide.";
-        }
-        if (!Files.isRegularFile(file)) {
-            return "fichier introuvable.";
-        }
-        String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
-        if (EXTENSIONS.stream().noneMatch(name::endsWith)) {
-            return "format non géré (jpg ou png seulement).";
-        }
-        try {
-            long size = Files.size(file);
-            if (size > MAX_BYTES) {
-                return "image trop lourde (" + size / 1024 + " Ko, maximum "
-                        + MAX_BYTES / 1024 + " Ko).";
-            }
-            if (ImageIO.read(file.toFile()) == null) {
-                return "image illisible.";
-            }
-        } catch (IOException | RuntimeException e) {
-            return "image illisible.";
-        }
-        return null;
+    public static String check(String path, I18n i18n) {
+        Problem problem = find(path);
+        return problem == null ? null : i18n.t(problem.key(), problem.args());
     }
 
     /** @return l'image, ou {@code null} si le chemin est vide ou l'image inutilisable */
     public static BufferedImage load(String path) {
-        if (path == null || path.isBlank() || check(path.trim()) != null) {
+        if (path == null || path.isBlank() || find(path.trim()) != null) {
             return null;
         }
         try {
@@ -77,5 +59,34 @@ public final class BackgroundImage {
         } catch (IOException | RuntimeException e) {
             return null;
         }
+    }
+
+    /** Les contrôles, du moins cher au plus cher ; {@code null} si tout est bon. */
+    private static Problem find(String path) {
+        Path file;
+        try {
+            file = Path.of(path);
+        } catch (InvalidPathException e) {
+            return new Problem("image.invalidPath", new Object[0]);
+        }
+        if (!Files.isRegularFile(file)) {
+            return new Problem("image.notFound", new Object[0]);
+        }
+        String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
+        if (EXTENSIONS.stream().noneMatch(name::endsWith)) {
+            return new Problem("image.format", new Object[0]);
+        }
+        try {
+            long size = Files.size(file);
+            if (size > MAX_BYTES) {
+                return new Problem("image.tooBig", new Object[]{size / 1024, MAX_BYTES / 1024});
+            }
+            if (ImageIO.read(file.toFile()) == null) {
+                return new Problem("image.unreadable", new Object[0]);
+            }
+        } catch (IOException | RuntimeException e) {
+            return new Problem("image.unreadable", new Object[0]);
+        }
+        return null;
     }
 }

@@ -20,17 +20,26 @@ import java.util.Map;
  *
  * <p>Clés : {@code c.background.image} (champ vide = pas d'image : couleur du thème) et
  * {@code c.fullscreen}. L'enregistrement est refusé si l'image est absente, n'est pas jpg
- * ou png, dépasse 1 Mo ou est illisible.
+ * ou png, dépasse 1 Mo ou est illisible. Les textes viennent de {@link I18n} (C10).
  */
 public class AppearanceTab implements AdminTab {
 
+    private final I18n i18n;
+    private final JLabel imageLabel = new JLabel();
     private final JTextField image = new JTextField(32);
-    private final JCheckBox fullscreen = new JCheckBox("Plein écran sans bordures (pour la TV)");
+    private final JButton browseButton = new JButton();
+    private final JButton removeButton = new JButton();
+    private final JCheckBox fullscreen = new JCheckBox();
     private final JPanel panel = buildPanel();
+
+    public AppearanceTab(I18n i18n) {
+        this.i18n = i18n;
+        applyTexts();
+    }
 
     @Override
     public String getTitle() {
-        return "Apparence";
+        return i18n.t("appearance.title");
     }
 
     @Override
@@ -40,6 +49,7 @@ public class AppearanceTab implements AdminTab {
 
     @Override
     public void load(ConfigService config) {
+        applyTexts();
         image.setText(config.get(BackgroundImage.KEY_IMAGE, ""));
         fullscreen.setSelected(Boolean.parseBoolean(
                 config.get(FullscreenService.KEY_FULLSCREEN, "false").trim()));
@@ -59,8 +69,16 @@ public class AppearanceTab implements AdminTab {
         if (path.isEmpty()) {
             return null;                          // pas d'image : autorisé
         }
-        String error = BackgroundImage.check(path);
-        return error == null ? null : "Image de fond : " + error;
+        String error = BackgroundImage.check(path, i18n);
+        return error == null ? null : i18n.t("appearance.imageError", error);
+    }
+
+    /** Réécrit tous les libellés dans la langue active. */
+    private void applyTexts() {
+        imageLabel.setText(i18n.t("appearance.image"));
+        browseButton.setText(i18n.t("appearance.browse"));
+        removeButton.setText(i18n.t("appearance.remove"));
+        fullscreen.setText(i18n.t("appearance.fullscreen"));
     }
 
     private JPanel buildPanel() {
@@ -69,20 +87,18 @@ public class AppearanceTab implements AdminTab {
         c.insets = new Insets(6, 8, 6, 8);
         c.anchor = GridBagConstraints.WEST;
 
-        JButton browse = new JButton("Parcourir…");
-        JButton remove = new JButton("Retirer");
-        browse.addActionListener(e -> browse());
-        remove.addActionListener(e -> image.setText(""));
+        browseButton.addActionListener(e -> browse());
+        removeButton.addActionListener(e -> image.setText(""));
 
         c.gridy = 0;
         c.gridx = 0; c.weightx = 0; c.fill = GridBagConstraints.NONE;
-        p.add(new JLabel("Image de fond (jpg ou png, 1 Mo max)"), c);
+        p.add(imageLabel, c);
         c.gridx = 1; c.weightx = 1; c.fill = GridBagConstraints.HORIZONTAL;
         p.add(image, c);
         c.gridx = 2; c.weightx = 0; c.fill = GridBagConstraints.NONE;
-        p.add(browse, c);
+        p.add(browseButton, c);
         c.gridx = 3;
-        p.add(remove, c);
+        p.add(removeButton, c);
 
         c.gridy = 1;
         c.gridx = 0; c.gridwidth = 4;
@@ -97,7 +113,8 @@ public class AppearanceTab implements AdminTab {
 
     private void browse() {
         JFileChooser chooser = new JFileChooser();
-        chooser.setFileFilter(new FileNameExtensionFilter("Images (jpg, png)", "jpg", "jpeg", "png"));
+        chooser.setFileFilter(new FileNameExtensionFilter(
+                i18n.t("appearance.fileFilter"), "jpg", "jpeg", "png"));
         String current = image.getText().trim();
         if (!current.isEmpty()) {
             chooser.setSelectedFile(new java.io.File(current));

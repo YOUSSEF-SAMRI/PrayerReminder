@@ -29,8 +29,7 @@ class AppearanceTabTest {
     void setUp() {
         assumeFalse(GraphicsEnvironment.isHeadless());
         config = new InMemoryConfig();
-        tab = new AppearanceTab();
-    }
+        tab = new AppearanceTab(new I18n(config));    }
 
     @Test
     void emptyConfigGivesNoImage() {

@@ -19,7 +19,8 @@ import java.util.TreeMap;
  * aussi à la réinitialisation d'usine, pour que l'admin puisse se reconnecter.
  *
  * <p><b>Import tout ou rien :</b> le fichier est entièrement validé avant que le moindre
- * réglage ne change. Un fichier invalide ne modifie rien.
+ * réglage ne change. Un fichier invalide ne modifie rien. Les messages d'erreur sont
+ * traduits par {@link I18n} (C10).
  *
  * <p>Limite connue : les chemins de fichiers (sons, image de fond) sont des chemins de la
  * machine d'origine ; sur une autre machine, il faudra les corriger dans l'admin.
@@ -34,10 +35,17 @@ public class SettingsTransfer {
 
     private final TransferableConfig config;
     private final AuditLog audit;
+    private final I18n i18n;
 
+    /** Version avec ses propres traductions (la langue suit {@code c.lang} de la config). */
     public SettingsTransfer(TransferableConfig config, AuditLog audit) {
+        this(config, audit, new I18n(config));
+    }
+
+    public SettingsTransfer(TransferableConfig config, AuditLog audit, I18n i18n) {
         this.config = config;
         this.audit = audit;
+        this.i18n = i18n;
     }
 
     /**
@@ -68,36 +76,37 @@ public class SettingsTransfer {
     /**
      * Remplace tous les réglages par ceux d'un fichier exporté, après validation complète.
      *
-     * @return un message d'erreur (et rien n'a été modifié), ou {@code null} si l'import a réussi
+     * @return un message d'erreur dans la langue active (et rien n'a été modifié),
+     *         ou {@code null} si l'import a réussi
      */
     public String importFrom(Path source) {
         Properties in = new Properties();
         try {
             if (!Files.isRegularFile(source)) {
-                return "fichier introuvable.";
+                return i18n.t("import.notFound");
             }
             if (Files.size(source) > MAX_BYTES) {
-                return "fichier trop volumineux (1 Mo maximum).";
+                return i18n.t("import.tooBig");
             }
             try (Reader r = Files.newBufferedReader(source, StandardCharsets.UTF_8)) {
                 in.load(r);
             }
         } catch (IOException | RuntimeException e) {
-            return "fichier illisible.";
+            return i18n.t("import.unreadable");
         }
 
         String version = in.getProperty(PropertiesConfigService.SCHEMA_KEY);
         if (version == null) {
-            return "ce fichier n'est pas un export de réglages Tawkit.";
+            return i18n.t("import.notExport");
         }
         int fileVersion;
         try {
             fileVersion = Integer.parseInt(version.trim());
         } catch (NumberFormatException e) {
-            return "version du fichier illisible.";
+            return i18n.t("import.badVersion");
         }
         if (fileVersion > PropertiesConfigService.SCHEMA_VERSION) {
-            return "fichier créé par une version plus récente de l'application.";
+            return i18n.t("import.futureVersion");
         }
 
         Map<String, String> imported = new TreeMap<>();
@@ -106,10 +115,10 @@ public class SettingsTransfer {
                 continue;
             }
             if (isProtected(key)) {
-                return "le fichier contient des clés protégées (" + key + ").";
+                return i18n.t("import.protectedKey", key);
             }
             if (!isModuleKey(key)) {
-                return "clé inconnue dans le fichier : " + key;
+                return i18n.t("import.unknownKey", key);
             }
             imported.put(key, in.getProperty(key));
         }

@@ -19,8 +19,8 @@ class BackupTabTest {
     void tabHasNoValueToSaveBecauseItsButtonsActImmediately() {
         assumeFalse(GraphicsEnvironment.isHeadless());
         PropertiesConfigService config = new PropertiesConfigService(dir.resolve("config.properties"));
-        BackupTab tab = new BackupTab(new SettingsTransfer(config, new AuditLog(dir.resolve("audit.log"))));
-
+        BackupTab tab = new BackupTab(new SettingsTransfer(config, new AuditLog(dir.resolve("audit.log"))),
+                new I18n(config));
         tab.load(config);
 
         assertEquals("Sauvegarde", tab.getTitle());
