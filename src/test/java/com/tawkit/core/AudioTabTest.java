@@ -28,8 +28,7 @@ class AudioTabTest {
     void setUp() {
         assumeFalse(GraphicsEnvironment.isHeadless());
         config = new InMemoryConfig();
-        tab = new AudioTab(new FakeAudioPlayer());
-    }
+        tab = new AudioTab(new FakeAudioPlayer(), new I18n(config));    }
 
     @Test
     void emptyConfigGivesEmptyPaths() {

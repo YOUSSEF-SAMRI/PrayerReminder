@@ -14,6 +14,8 @@ import com.tawkit.core.EventBus;
 import com.tawkit.core.FullscreenService;
 import com.tawkit.core.GeneralTab;
 import com.tawkit.core.HeaderPanel;
+import com.tawkit.core.I18n;
+import com.tawkit.core.LanguageService;
 import com.tawkit.core.MainWindow;
 import com.tawkit.core.Pbkdf2AuthService;
 import com.tawkit.core.PropertiesConfigService;
@@ -59,7 +61,8 @@ public class Main {
         AuditLog audit = new AuditLog(DATA_DIR.resolve("audit.log"));
         AuthService auth = new Pbkdf2AuthService(config);
         AdminSettings settings = new AdminSettings(config, audit);
-        SettingsTransfer transfer = new SettingsTransfer(config, audit);
+        I18n i18n = new I18n(config);                 // C10 : textes arabe, français, anglais
+        SettingsTransfer transfer = new SettingsTransfer(config, audit, i18n);
 
         // 2. L'audio (C8) : un seul lecteur, partagé par le service et l'onglet admin,
         //    pour qu'un « Tester » ne se superpose jamais à un adhan en cours.
@@ -67,13 +70,14 @@ public class Main {
         new AudioService(bus, config, player,
                 message -> System.err.println("Audio : " + message)); // s'abonne tout seul au bus
 
-        // 3. Les onglets admin : un par module. Youssef et Meriem ajouteront le leur ici.
-        List<AdminTab> tabs = List.of(new GeneralTab(), new AppearanceTab(), new AudioTab(player),
-                new BackupTab(transfer));
+        // 3. Les onglets admin : un par module. Youssef et Meriem ajouteront le leur ici,
+        //    avec leurs textes dans les trois fichiers i18n/messages_*.properties.
+        List<AdminTab> tabs = List.of(new GeneralTab(i18n), new AppearanceTab(i18n),
+                new AudioTab(player, i18n), new BackupTab(transfer, i18n));
 
         // 4. La fenêtre principale et l'accès admin
         MainWindow window = new MainWindow();
-        AdminAccess admin = new AdminAccess(window, config, auth, audit, settings, tabs);
+        AdminAccess admin = new AdminAccess(window, config, auth, audit, settings, tabs, i18n);
         admin.installShortcut();                      // F10
 
         // 5. L'en-tête (C6) remplace le libellé provisoire de la zone d'en-tête
@@ -94,6 +98,10 @@ public class Main {
         // 7. Le plein écran TV (C7) : appliqué avant l'ouverture, puis à chaque changement.
         FullscreenService fullscreen = new FullscreenService(config, window::setFullscreen);
         fullscreen.apply();
+
+        // 8. La langue (C10) : sens de lecture et boutons des boîtes de dialogue, à chaud.
+        LanguageService language = new LanguageService(i18n, window);
+        language.apply();
 
         window.setVisible(true);
     }

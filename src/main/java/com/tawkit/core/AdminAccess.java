@@ -23,6 +23,8 @@ import java.util.List;
  * un ; sinon on demande le mot de passe, sauf si la session est déjà ouverte. Une fois
  * connecté, on ouvre {@link AdminDialog}. À la fermeture de la fenêtre, la session est
  * terminée : il faudra se reconnecter la prochaine fois.
+ *
+ * <p>Tous les textes viennent de {@link I18n} (C10).
  */
 public class AdminAccess {
 
@@ -32,18 +34,20 @@ public class AdminAccess {
     private final AuditLog audit;
     private final AdminSettings settings;
     private final List<AdminTab> tabs;
+    private final I18n i18n;
 
     /** Empêche d'ouvrir deux fenêtres admin en même temps. */
     private boolean opening = false;
 
     public AdminAccess(JFrame frame, ConfigService config, AuthService auth,
-                       AuditLog audit, AdminSettings settings, List<AdminTab> tabs) {
+                       AuditLog audit, AdminSettings settings, List<AdminTab> tabs, I18n i18n) {
         this.frame = frame;
         this.config = config;
         this.auth = auth;
         this.audit = audit;
         this.settings = settings;
         this.tabs = tabs;
+        this.i18n = i18n;
     }
 
     /** Branche la touche F10 sur toute la fenêtre principale. */
@@ -59,7 +63,7 @@ public class AdminAccess {
         });
     }
 
-    /** Double-clic sur un composant (le nom de la mosquée) = ouvrir l'admin. Prêt pour C6. */
+    /** Double-clic sur un composant (le nom de la mosquée) = ouvrir l'admin. */
     public void bindDoubleClick(Component target) {
         target.addMouseListener(new MouseAdapter() {
             @Override
@@ -77,7 +81,7 @@ public class AdminAccess {
         opening = true;
         try {
             if (!authenticate()) return;
-            new AdminDialog(frame, config, settings, auth, tabs).setVisible(true); // bloque jusqu'à la fermeture
+            new AdminDialog(frame, config, settings, auth, tabs, i18n).setVisible(true); // bloque jusqu'à la fermeture
             auth.logout();
         } finally {
             opening = false;
@@ -94,7 +98,7 @@ public class AdminAccess {
             return true;
         }
         if (auth.isLocked()) {
-            showError("Trop d'échecs. Réessayez dans " + auth.lockRemainingSeconds() + " s.");
+            showError(i18n.t("access.locked", auth.lockRemainingSeconds()));
             return false;
         }
         return askPassword();
@@ -105,14 +109,13 @@ public class AdminAccess {
         JPasswordField first = new JPasswordField(20);
         JPasswordField second = new JPasswordField(20);
         JPanel form = new JPanel(new GridLayout(0, 1, 0, 4));
-        form.add(new JLabel("Choisissez un mot de passe admin (min "
-                + Pbkdf2AuthService.MIN_LENGTH + " caractères) :"));
+        form.add(new JLabel(i18n.t("access.firstRun.choose", Pbkdf2AuthService.MIN_LENGTH)));
         form.add(first);
-        form.add(new JLabel("Confirmez-le :"));
+        form.add(new JLabel(i18n.t("access.firstRun.confirm")));
         form.add(second);
 
         while (true) {
-            int choice = JOptionPane.showConfirmDialog(frame, form, "Premier lancement",
+            int choice = JOptionPane.showConfirmDialog(frame, form, i18n.t("access.firstRun.title"),
                     JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
             if (choice != JOptionPane.OK_OPTION) {
                 return false;
@@ -121,9 +124,9 @@ public class AdminAccess {
             char[] b = second.getPassword();
             try {
                 if (!Arrays.equals(a, b)) {
-                    showError("Les deux mots de passe sont différents.");
+                    showError(i18n.t("access.mismatch"));
                 } else if (a.length < Pbkdf2AuthService.MIN_LENGTH) {
-                    showError("Mot de passe trop court (min " + Pbkdf2AuthService.MIN_LENGTH + ").");
+                    showError(i18n.t("access.tooShort", Pbkdf2AuthService.MIN_LENGTH));
                 } else {
                     auth.setPassword(a);
                     audit.log("PASSWORD_SET", null);
@@ -142,10 +145,10 @@ public class AdminAccess {
     private boolean askPassword() {
         JPasswordField field = new JPasswordField(20);
         JPanel form = new JPanel(new GridLayout(0, 1, 0, 4));
-        form.add(new JLabel("Mot de passe admin :"));
+        form.add(new JLabel(i18n.t("access.login.prompt")));
         form.add(field);
 
-        int choice = JOptionPane.showConfirmDialog(frame, form, "Connexion",
+        int choice = JOptionPane.showConfirmDialog(frame, form, i18n.t("access.login.title"),
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
         if (choice != JOptionPane.OK_OPTION) {
             return false;
@@ -161,14 +164,14 @@ public class AdminAccess {
         }
         audit.log("LOGIN_FAIL", null);
         if (auth.isLocked()) {
-            showError("Trop d'échecs. Compte verrouillé " + auth.lockRemainingSeconds() + " s.");
+            showError(i18n.t("access.lockedNow", auth.lockRemainingSeconds()));
         } else {
-            showError("Mot de passe incorrect.");
+            showError(i18n.t("access.wrong"));
         }
         return false;
     }
 
     private void showError(String message) {
-        JOptionPane.showMessageDialog(frame, message, "Administration", JOptionPane.WARNING_MESSAGE);
+        JOptionPane.showMessageDialog(frame, message, i18n.t("admin.title"), JOptionPane.WARNING_MESSAGE);
     }
 }

@@ -29,35 +29,48 @@ import java.util.Map;
  * {@code c.audio.before}. Un champ vide signifie « pas de son ». Le bouton « Tester »
  * joue le fichier au volume enregistré ({@code c.volume}) ; on utilise le même lecteur
  * que {@link AudioService}, donc un test coupe le son en cours au lieu de s'y superposer.
+ * Les textes viennent de {@link I18n} (C10).
  */
 public class AudioTab implements AdminTab {
 
     /** Extensions acceptées : celles que {@link SoundPlayer} sait lire. */
     static final List<String> SUPPORTED = List.of(".wav", ".mp3");
 
-    /** Une ligne de l'onglet : la clé de config, son libellé et le champ de saisie. */
-    private record Row(String key, String label, JTextField field) {
+    /** Une ligne de l'onglet : la clé de config, la clé de son libellé et ses composants. */
+    private record Row(String key, String labelKey, JTextField field,
+                       JLabel label, JButton browse, JButton test) {
+    }
+
+    private static Row row(String key, String labelKey) {
+        return new Row(key, labelKey, new JTextField(32), new JLabel(), new JButton(), new JButton());
     }
 
     private final List<Row> rows = List.of(
-            new Row(AudioService.KEY_ADHAN, "Adhan", new JTextField(32)),
-            new Row(AudioService.KEY_ADHAN_FAJR, "Adhan de Fajr", new JTextField(32)),
-            new Row(AudioService.KEY_IQAMA, "Alerte d'iqama", new JTextField(32)),
-            new Row(AudioService.KEY_BEFORE, "Alerte avant la prière", new JTextField(32)));
+            row(AudioService.KEY_ADHAN, "audio.adhan"),
+            row(AudioService.KEY_ADHAN_FAJR, "audio.adhanFajr"),
+            row(AudioService.KEY_IQAMA, "audio.iqama"),
+            row(AudioService.KEY_BEFORE, "audio.before"));
 
+    private final JButton stop = new JButton();
     private final AudioPlayer player;
+    private final I18n i18n;
     private final JPanel panel;
     private ConfigService config;
 
-    /** @param player lecteur partagé avec {@link AudioService} (pour le bouton « Tester ») */
-    public AudioTab(AudioPlayer player) {
+    /**
+     * @param player lecteur partagé avec {@link AudioService} (pour le bouton « Tester »)
+     * @param i18n   traductions
+     */
+    public AudioTab(AudioPlayer player, I18n i18n) {
         this.player = player;
+        this.i18n = i18n;
         this.panel = buildPanel();
+        applyTexts();
     }
 
     @Override
     public String getTitle() {
-        return "Audio";
+        return i18n.t("audio.title");
     }
 
     @Override
@@ -68,6 +81,7 @@ public class AudioTab implements AdminTab {
     @Override
     public void load(ConfigService config) {
         this.config = config;
+        applyTexts();
         for (Row row : rows) {
             row.field().setText(config.get(row.key(), ""));
         }
@@ -92,7 +106,7 @@ public class AudioTab implements AdminTab {
             }
             String error = checkFile(path);
             if (error != null) {
-                return row.label() + " : " + error;
+                return i18n.t(row.labelKey()) + " : " + error;
             }
         }
         return null;
@@ -101,23 +115,33 @@ public class AudioTab implements AdminTab {
     /**
      * Vérifie un chemin de fichier audio.
      *
-     * @return un message d'erreur, ou {@code null} si le fichier est utilisable
+     * @return un message d'erreur dans la langue active, ou {@code null} si le fichier est utilisable
      */
-    static String checkFile(String path) {
+    private String checkFile(String path) {
         Path file;
         try {
             file = Path.of(path);
         } catch (InvalidPathException e) {
-            return "chemin invalide.";
+            return i18n.t("audio.invalidPath");
         }
         if (!Files.isRegularFile(file)) {
-            return "fichier introuvable.";
+            return i18n.t("audio.notFound");
         }
         String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
         if (SUPPORTED.stream().noneMatch(name::endsWith)) {
-            return "format non géré (formats : " + String.join(", ", SUPPORTED) + ").";
+            return i18n.t("audio.format", String.join(", ", SUPPORTED));
         }
         return null;
+    }
+
+    /** Réécrit tous les libellés dans la langue active. */
+    private void applyTexts() {
+        for (Row row : rows) {
+            row.label().setText(i18n.t(row.labelKey()));
+            row.browse().setText(i18n.t("audio.browse"));
+            row.test().setText(i18n.t("audio.test"));
+        }
+        stop.setText(i18n.t("audio.stop"));
     }
 
     private JPanel buildPanel() {
@@ -128,23 +152,20 @@ public class AudioTab implements AdminTab {
 
         int y = 0;
         for (Row row : rows) {
-            JButton browse = new JButton("Parcourir…");
-            JButton test = new JButton("Tester");
-            browse.addActionListener(e -> browse(row));
-            test.addActionListener(e -> test(row));
+            row.browse().addActionListener(e -> browse(row));
+            row.test().addActionListener(e -> test(row));
 
             c.gridy = y++;
             c.gridx = 0; c.weightx = 0; c.fill = GridBagConstraints.NONE;
-            p.add(new JLabel(row.label()), c);
+            p.add(row.label(), c);
             c.gridx = 1; c.weightx = 1; c.fill = GridBagConstraints.HORIZONTAL;
             p.add(row.field(), c);
             c.gridx = 2; c.weightx = 0; c.fill = GridBagConstraints.NONE;
-            p.add(browse, c);
+            p.add(row.browse(), c);
             c.gridx = 3;
-            p.add(test, c);
+            p.add(row.test(), c);
         }
 
-        JButton stop = new JButton("Arrêter le son");
         stop.addActionListener(e -> player.stop());
         c.gridy = y++;
         c.gridx = 1; c.weightx = 0; c.fill = GridBagConstraints.NONE;
@@ -158,7 +179,7 @@ public class AudioTab implements AdminTab {
 
     private void browse(Row row) {
         JFileChooser chooser = new JFileChooser();
-        chooser.setFileFilter(new FileNameExtensionFilter("Fichiers audio (WAV, MP3)", "wav", "mp3"));
+        chooser.setFileFilter(new FileNameExtensionFilter(i18n.t("audio.fileFilter"), "wav", "mp3"));
         String current = row.field().getText().trim();
         if (!current.isEmpty()) {
             chooser.setSelectedFile(new java.io.File(current));
@@ -171,12 +192,12 @@ public class AudioTab implements AdminTab {
     private void test(Row row) {
         String path = row.field().getText().trim();
         if (path.isEmpty()) {
-            message("Aucun fichier choisi.");
+            message(i18n.t("audio.noFile"));
             return;
         }
         String error = checkFile(path);
         if (error != null) {
-            message(row.label() + " : " + error);
+            message(i18n.t(row.labelKey()) + " : " + error);
             return;
         }
         int volume = config == null
@@ -186,12 +207,12 @@ public class AudioTab implements AdminTab {
             player.stop();
             player.play(Path.of(path), Math.max(0, Math.min(100, volume)));
         } catch (IOException e) {
-            message("Lecture impossible : " + e.getMessage());
+            message(i18n.t("audio.playFail", e.getMessage()));
         }
     }
 
     private void message(String text) {
         JOptionPane.showMessageDialog(SwingUtilities.getWindowAncestor(panel), text,
-                "Audio", JOptionPane.WARNING_MESSAGE);
+                i18n.t("audio.title"), JOptionPane.WARNING_MESSAGE);
     }
 }
