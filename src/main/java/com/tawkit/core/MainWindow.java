@@ -8,6 +8,7 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.GridBagLayout;
+import java.awt.image.BufferedImage;
 
 /**
  * Fenêtre principale de l'application Tawkit.
@@ -20,6 +21,9 @@ import java.awt.GridBagLayout;
  *   <li>{@code bannerZone} : bandeau de textes religieux, module B ;</li>
  *   <li>{@code overlayZone} : calque plein écran (iqama, adhkar, écran noir).</li>
  * </ul>
+ *
+ * <p>Le fond de la fenêtre est un {@link BackgroundPanel} : couleur du thème, ou image
+ * de fond choisie par l'admin (voir {@link #setBackgroundImage}).</p>
  *
  * <p>Pour l'instant, les zones ne contiennent qu'une étiquette. Chaque module
  * les remplira avec son propre contenu via les accesseurs publics.</p>
@@ -34,6 +38,9 @@ public class MainWindow extends JFrame {
 
     /** Espace entre les zones et autour de la fenêtre, en pixels. */
     private static final int GAP = 8;
+
+    /** Fond de la fenêtre : contient les trois zones. */
+    private final BackgroundPanel background = new BackgroundPanel(new BorderLayout(GAP, GAP));
 
     /** Zone d'en-tête (module C). */
     private final JPanel headerZone = createZone("En-tête (module C)");
@@ -65,18 +72,17 @@ public class MainWindow extends JFrame {
         setLocationRelativeTo(null);
 
         // Conteneur principal : en-tête en haut, tableau au centre, bandeau en bas.
-        JPanel content = new JPanel(new BorderLayout(GAP, GAP));
-        content.setBorder(BorderFactory.createEmptyBorder(GAP, GAP, GAP, GAP));
+        background.setBorder(BorderFactory.createEmptyBorder(GAP, GAP, GAP, GAP));
 
         // Seule la hauteur compte : BorderLayout étire les zones sur toute la largeur.
         headerZone.setPreferredSize(new Dimension(0, HEADER_HEIGHT));
         bannerZone.setPreferredSize(new Dimension(0, BANNER_HEIGHT));
 
-        content.add(headerZone, BorderLayout.NORTH);
+        background.add(headerZone, BorderLayout.NORTH);
         // La zone du centre prend tout l'espace restant.
-        content.add(tableZone, BorderLayout.CENTER);
-        content.add(bannerZone, BorderLayout.SOUTH);
-        setContentPane(content);
+        background.add(tableZone, BorderLayout.CENTER);
+        background.add(bannerZone, BorderLayout.SOUTH);
+        setContentPane(background);
 
         // Le calque est un GlassPane : une couche posée par-dessus tout le contenu.
         // Il est opaque pour masquer ce qu'il y a dessous, et caché par défaut.
@@ -98,6 +104,15 @@ public class MainWindow extends JFrame {
         panel.setBorder(BorderFactory.createLineBorder(Color.GRAY));
         panel.add(new JLabel(name));
         return panel;
+    }
+
+    /**
+     * Change l'image de fond de la fenêtre.
+     *
+     * @param image la nouvelle image, ou {@code null} pour revenir à la couleur du thème
+     */
+    public void setBackgroundImage(BufferedImage image) {
+        background.setImage(image);
     }
 
     /** @return la zone d'en-tête (module C) */
