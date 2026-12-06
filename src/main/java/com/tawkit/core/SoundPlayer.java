@@ -1,5 +1,6 @@
 package com.tawkit.core;
 
+import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.Clip;
@@ -13,17 +14,14 @@ import java.nio.file.Path;
 /**
  * Vrai lecteur audio (tâche C8), basé sur {@code javax.sound.sampled}.
  *
- * <p>Formats gérés pour l'instant : WAV (et AIFF, AU). Le MP3 sera ajouté avec JLayer.
- * La lecture est non bloquante : {@link #play} rend la main tout de suite, le son se joue
- * dans un thread géré par Java.
+ * <p>Formats gérés : WAV (inclus dans Java) et MP3 (bibliothèque mp3spi, qui s'appuie sur
+ * JLayer). La lecture est non bloquante : {@link #play} rend la main tout de suite, le son
+ * se joue dans un thread géré par Java.
  *
- * <p>Limite connue : un {@link Clip} charge tout le fichier en mémoire. Un adhan WAV de
- * quelques minutes pèse quelques dizaines de Mo, ce qui reste acceptable.
+ * <p>Limite connue : un {@link Clip} charge tout le son décodé en mémoire. Un MP3 de
+ * 5 minutes pèse environ 50 Mo une fois décodé, ce qui reste acceptable pour un adhan.
  */
 public class SoundPlayer implements AudioPlayer {
-
-    /** Gain minimal utilisé quand le volume est à 0 (en décibels), si la ligne n'en donne pas. */
-    static final float SILENCE_DB = -80f;
 
     /** Son en cours de lecture, ou {@code null}. */
     private Clip current;
@@ -31,9 +29,10 @@ public class SoundPlayer implements AudioPlayer {
     @Override
     public synchronized void play(Path file, int volumePercent) throws IOException {
         stop();
-        try (AudioInputStream in = AudioSystem.getAudioInputStream(file.toFile())) {
+        try (AudioInputStream raw = AudioSystem.getAudioInputStream(file.toFile());
+             AudioInputStream pcm = toPcm(raw)) {
             Clip clip = AudioSystem.getClip();
-            clip.open(in);                           // charge le son en mémoire
+            clip.open(pcm);                          // charge le son décodé en mémoire
             applyVolume(clip, volumePercent);
             // Quand le son se termine (ou est arrêté), on libère la ligne audio.
             clip.addLineListener(event -> {
@@ -44,9 +43,9 @@ public class SoundPlayer implements AudioPlayer {
             current = clip;
             clip.start();                            // non bloquant
         } catch (UnsupportedAudioFileException e) {
-            throw new IOException("Format audio non géré (WAV seulement) : " + file.getFileName(), e);
+            throw new IOException("Format audio non géré (WAV ou MP3) : " + file.getFileName(), e);
         } catch (LineUnavailableException | IllegalArgumentException e) {
-            throw new IOException("Aucune sortie audio disponible : " + e.getMessage(), e);
+            throw new IOException("Lecture audio impossible : " + e.getMessage(), e);
         }
     }
 
@@ -56,6 +55,28 @@ public class SoundPlayer implements AudioPlayer {
             current.stop();                          // déclenche le listener, qui ferme la ligne
             current = null;
         }
+    }
+
+    /**
+     * Convertit un flux en PCM, le seul format que le {@link Clip} sait jouer.
+     * Un WAV classique est déjà en PCM et passe tel quel ; un MP3 est décodé.
+     */
+    private static AudioInputStream toPcm(AudioInputStream in) {
+        AudioFormat source = in.getFormat();
+        AudioFormat.Encoding encoding = source.getEncoding();
+        if (encoding == AudioFormat.Encoding.PCM_SIGNED
+                || encoding == AudioFormat.Encoding.PCM_UNSIGNED) {
+            return in;
+        }
+        AudioFormat decoded = new AudioFormat(
+                AudioFormat.Encoding.PCM_SIGNED,
+                source.getSampleRate(),
+                16,                                  // 16 bits par échantillon
+                source.getChannels(),
+                source.getChannels() * 2,            // octets par trame : 2 octets par canal
+                source.getSampleRate(),
+                false);                              // little-endian
+        return AudioSystem.getAudioInputStream(decoded, in);
     }
 
     /** Règle le volume du clip, si la ligne audio permet de le régler. */

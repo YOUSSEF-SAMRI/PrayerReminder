@@ -32,8 +32,8 @@ import java.util.Map;
  */
 public class AudioTab implements AdminTab {
 
-    /** Extensions acceptées. Ajouter « .mp3 » quand JLayer sera branché. */
-    static final List<String> SUPPORTED = List.of(".wav");
+    /** Extensions acceptées : celles que {@link SoundPlayer} sait lire. */
+    static final List<String> SUPPORTED = List.of(".wav", ".mp3");
 
     /** Une ligne de l'onglet : la clé de config, son libellé et le champ de saisie. */
     private record Row(String key, String label, JTextField field) {
@@ -158,7 +158,7 @@ public class AudioTab implements AdminTab {
 
     private void browse(Row row) {
         JFileChooser chooser = new JFileChooser();
-        chooser.setFileFilter(new FileNameExtensionFilter("Fichiers audio WAV", "wav"));
+        chooser.setFileFilter(new FileNameExtensionFilter("Fichiers audio (WAV, MP3)", "wav", "mp3"));
         String current = row.field().getText().trim();
         if (!current.isEmpty()) {
             chooser.setSelectedFile(new java.io.File(current));

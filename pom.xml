@@ -18,6 +18,13 @@
     </properties>
 
     <dependencies>
+        <!-- Lecture MP3 : mp3spi branche JLayer dans javax.sound (tâche C8). -->
+        <dependency>
+            <groupId>com.googlecode.soundlibs</groupId>
+            <artifactId>mp3spi</artifactId>
+            <version>1.9.5.4</version>
+        </dependency>
+
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>

@@ -72,11 +72,20 @@ class AudioTabTest {
 
     @Test
     void notSupportedFormatIsRefused() throws IOException {
+        Path ogg = Files.writeString(dir.resolve("adhan.ogg"), "x");
+        config.set(AudioService.KEY_ADHAN, ogg.toString());
+        tab.load(config);
+
+        assertNotNull(tab.validate());
+    }
+
+    @Test
+    void existingMp3IsAccepted() throws IOException {
         Path mp3 = Files.writeString(dir.resolve("adhan.mp3"), "x");
         config.set(AudioService.KEY_ADHAN, mp3.toString());
         tab.load(config);
 
-        assertNotNull(tab.validate());
+        assertNull(tab.validate());
     }
 
     @Test
