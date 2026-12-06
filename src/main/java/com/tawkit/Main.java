@@ -17,18 +17,24 @@ import com.tawkit.core.HeaderPanel;
 import com.tawkit.core.I18n;
 import com.tawkit.core.LanguageService;
 import com.tawkit.core.MainWindow;
+import com.tawkit.core.OpenMeteoClient;
 import com.tawkit.core.Pbkdf2AuthService;
 import com.tawkit.core.PropertiesConfigService;
 import com.tawkit.core.SettingsTransfer;
 import com.tawkit.core.SimpleEventBus;
 import com.tawkit.core.SoundPlayer;
 import com.tawkit.core.ThemeService;
+import com.tawkit.core.WeatherCache;
+import com.tawkit.core.WeatherPanel;
+import com.tawkit.core.WeatherService;
 
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 
 /**
  * Point d'entrée de l'application Tawkit.
@@ -88,21 +94,34 @@ public class Main {
         headerZone.add(header, BorderLayout.CENTER);
         admin.bindDoubleClick(header.getNameLabel()); // double-clic sur le nom = admin
 
-        // 6. Le thème et le fond d'écran (C7) : peignent toute la fenêtre, et la repeignent
+        // 6. La météo (C9) : 7 jours sous l'horloge. Les mises à jour se font sur un thread à
+        //    part ; sans Internet, le dernier cache s'affiche, sans aucune erreur à l'écran.
+        Executor weatherThread = Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "tawkit-weather");
+            t.setDaemon(true);                        // ne retient pas la fermeture de l'application
+            return t;
+        });
+        WeatherService weather = new WeatherService(bus, config, new OpenMeteoClient(),
+                new WeatherCache(DATA_DIR.resolve("weather.json")), weatherThread,
+                message -> System.err.println(message));
+        headerZone.add(new WeatherPanel(weather, i18n), BorderLayout.SOUTH);
+
+        // 7. Le thème et le fond d'écran (C7) : peignent toute la fenêtre, et la repeignent
         //    quand c.theme ou c.background.image change. Doit venir après les étapes qui
         //    remplissent les zones, pour les peindre aussi.
         ThemeService themes = new ThemeService(config, window.getContentPane(),
                 window::setBackgroundImage);
         themes.apply();
 
-        // 7. Le plein écran TV (C7) : appliqué avant l'ouverture, puis à chaque changement.
+        // 8. Le plein écran TV (C7) : appliqué avant l'ouverture, puis à chaque changement.
         FullscreenService fullscreen = new FullscreenService(config, window::setFullscreen);
         fullscreen.apply();
 
-        // 8. La langue (C10) : sens de lecture et boutons des boîtes de dialogue, à chaud.
+        // 9. La langue (C10) : sens de lecture et boutons des boîtes de dialogue, à chaud.
         LanguageService language = new LanguageService(i18n, window);
         language.apply();
 
         window.setVisible(true);
+        weather.start();                              // cache tout de suite, puis mise à jour Internet
     }
 }
