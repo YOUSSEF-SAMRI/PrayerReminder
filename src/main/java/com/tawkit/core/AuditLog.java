@@ -12,7 +12,8 @@ import java.time.format.DateTimeFormatter;
 /**
  * Journal des modifications (tâche C4) : une ligne par action dans {@code audit.log}.
  *
- * <p>Format : {@code 2026-12-05 14:30:12 | SET | c.theme}.
+ * <p>Format : {@code 2026-12-05 14:30:12 | SET | c.theme}. L'heure est celle de
+ * {@link AppClock} (heure légale du Maroc), pas celle du fuseau du système.
  *
  * <p><b>Règle de sécurité :</b> on journalise la <i>clé</i> modifiée, jamais sa
  * <i>valeur</i>. Cette classe n'a d'ailleurs aucune méthode qui accepte une valeur,
@@ -29,9 +30,9 @@ public class AuditLog {
     private final Path file;
     private final Clock clock;
 
-    /** Crée un journal qui écrit dans {@code file}, avec l'horloge système. */
+    /** Crée un journal qui écrit dans {@code file}, avec l'horloge officielle de l'application. */
     public AuditLog(Path file) {
-        this(file, Clock.systemDefaultZone());
+        this(file, AppClock.system());
     }
 
     /** Constructeur pour les tests (horloge fixe). */
