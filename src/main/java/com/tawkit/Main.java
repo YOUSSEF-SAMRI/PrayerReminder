@@ -27,6 +27,7 @@ import com.tawkit.core.ThemeService;
 import com.tawkit.core.WeatherCache;
 import com.tawkit.core.WeatherPanel;
 import com.tawkit.core.WeatherService;
+import com.tawkit.core.WeatherTab;
 
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
@@ -79,7 +80,7 @@ public class Main {
         // 3. Les onglets admin : un par module. Youssef et Meriem ajouteront le leur ici,
         //    avec leurs textes dans les trois fichiers i18n/messages_*.properties.
         List<AdminTab> tabs = List.of(new GeneralTab(i18n), new AppearanceTab(i18n),
-                new AudioTab(player, i18n), new BackupTab(transfer, i18n));
+                new AudioTab(player, i18n), new WeatherTab(i18n), new BackupTab(transfer, i18n));
 
         // 4. La fenêtre principale et l'accès admin
         MainWindow window = new MainWindow();

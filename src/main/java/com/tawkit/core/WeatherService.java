@@ -8,8 +8,8 @@ import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
 /**
- * Service météo (tâche C9) : prévisions sur 7 jours, mises à jour au démarrage et à chaque
- * changement de jour, avec cache local.
+ * Service météo (tâche C9) : prévisions sur 7 jours, mises à jour au démarrage, à chaque
+ * changement de jour et quand l'admin change le lieu, avec cache local.
  *
  * <p><b>Règle du cahier des charges :</b> sans Internet, le dernier cache s'affiche et aucune
  * erreur n'est visible. Ce service ne lève donc jamais d'exception ; un échec est seulement
@@ -52,6 +52,8 @@ public class WeatherService {
         this.executor = executor;
         this.warnings = warnings;
         bus.subscribe(EventType.DAY_CHANGED, e -> refreshAsync());
+        // Nouveau lieu enregistré dans l'admin : prévisions mises à jour sans redémarrer.
+        config.addListener("c.weather.", (key, value) -> refreshAsync());
     }
 
     /** @return la prévision actuelle (jamais {@code null}) */

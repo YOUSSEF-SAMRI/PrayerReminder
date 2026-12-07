@@ -158,4 +158,15 @@ class WeatherServiceTest {
             return response;
         }
     }
+    @Test
+    void changingTheLocationTriggersAnUpdate() {
+        PropertiesConfigService real = new PropertiesConfigService(dir.resolve("config.properties"));
+        client.response = WeatherParserTest.SAMPLE;
+        new WeatherService(bus, real, client, cache, Runnable::run, warnings::add);
+
+        real.set(WeatherService.KEY_LAT, "33.5731");
+
+        assertEquals(1, client.calls);
+        assertEquals(33.5731, client.lastLat, 0.0001);
+    }
 }
