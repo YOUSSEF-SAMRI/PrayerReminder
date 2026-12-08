@@ -34,10 +34,44 @@
   {
     "id": "default-dhikr-01",
     "type": "DHIKR",
-    "text": "نص تجريبي للذكر",
-    "source": "PROVISOIRE : à remplacer par un texte validé",
+    "text": "نص تجريبي للاستغفار",
+    "source": "PROVISOIRE : étape istighfar, à remplacer par un texte validé",
+    "context": "AFTER_PRAYER",
+    "active": true
+  },
+  {
+    "id": "default-dhikr-02",
+    "type": "DHIKR",
+    "text": "نص تجريبي للتسبيح",
+    "source": "PROVISOIRE : étape tasbih, à remplacer par un texte validé",
     "context": "AFTER_PRAYER",
     "repetitions": 33,
+    "active": true
+  },
+  {
+    "id": "default-dhikr-03",
+    "type": "DHIKR",
+    "text": "نص تجريبي للتحميد",
+    "source": "PROVISOIRE : étape tahmid, à remplacer par un texte validé",
+    "context": "AFTER_PRAYER",
+    "repetitions": 33,
+    "active": true
+  },
+  {
+    "id": "default-dhikr-04",
+    "type": "DHIKR",
+    "text": "نص تجريبي للتكبير",
+    "source": "PROVISOIRE : étape takbir, à remplacer par un texte validé",
+    "context": "AFTER_PRAYER",
+    "repetitions": 33,
+    "active": true
+  },
+  {
+    "id": "default-dhikr-05",
+    "type": "DHIKR",
+    "text": "نص تجريبي لآية الكرسي",
+    "source": "PROVISOIRE : étape ayat al-kursi, à remplacer par un texte validé",
+    "context": "AFTER_PRAYER",
     "active": true
   }
 ]

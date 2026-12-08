@@ -1,5 +1,5 @@
 package com.tawkit.b;
-
+import com.tawkit.b.adhkar.AdhkarController;
 import com.tawkit.b.model.ContentItem;
 import com.tawkit.b.model.ContentType;
 import com.tawkit.b.rotation.ContentCoordinator;
@@ -56,9 +56,10 @@ public final class ContentModule {
     }
 
     /** À appeler depuis le thread Swing, avant la création du thème (pour qu'il peigne aussi le bandeau). */
-    public static ContentModule install(MainWindow window, EventBus bus, ConfigService config, Path dataDir) {
+       public static ContentModule install(MainWindow window, EventBus bus, ConfigService config, Path dataDir) {
         ContentModule module = new ContentModule(window, bus, config, dataDir);
         module.coordinator.start();
+        new AdhkarController(bus, config, module.manager.getRepository(), window.getOverlayZone()).start();
         module.showNext();
         return module;
     }

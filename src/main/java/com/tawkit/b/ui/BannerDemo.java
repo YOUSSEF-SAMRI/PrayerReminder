@@ -16,13 +16,14 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** Démo du module B dans la vraie fenêtre : deux boutons simulent les événements d'Youssef. */
+/** Démo du module B dans la vraie fenêtre : des boutons simulent les événements d'Youssef. */
 public class BannerDemo {
 
     public static void main(String[] args) throws IOException {
         Path dir = Files.createTempDirectory("tawkit-demo");          // dossier jetable, données neuves
         PropertiesConfigService config = new PropertiesConfigService(dir.resolve("config.properties"));
-        config.set("b.dua.afterAdhan.sec", "10");                       // 10 s pour que la démo soit rapide
+        config.set("b.dua.afterAdhan.sec", "10");                       // démo rapide
+        config.set("b.adhkar.minutes", "1");                            // 1 minute : 5 étapes de 12 s
         EventBus bus = new SimpleEventBus();
 
         SwingUtilities.invokeLater(() -> {
@@ -33,12 +34,15 @@ public class BannerDemo {
             adhan.addActionListener(e -> bus.publish(Event.ofPrayer(EventType.PRAYER_TIME, "FAJR")));
             JButton iqama = new JButton("Simuler l'iqama");
             iqama.addActionListener(e -> bus.publish(Event.of(EventType.IQAMA)));
+            JButton prayerEnd = new JButton("Simuler la fin de la prière (adhkar)");
+            prayerEnd.addActionListener(e -> bus.publish(Event.of(EventType.PRAYER_END)));
 
             JPanel zone = window.getTableZone();
             zone.removeAll();
             zone.setLayout(new FlowLayout());
             zone.add(adhan);
             zone.add(iqama);
+            zone.add(prayerEnd);
 
             window.setVisible(true);
         });
