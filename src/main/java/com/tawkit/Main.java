@@ -1,5 +1,5 @@
 package com.tawkit;
-
+import com.tawkit.b.ContentModule;
 import com.tawkit.core.AdminAccess;
 import com.tawkit.core.AdminSettings;
 import com.tawkit.core.AdminTab;
@@ -106,7 +106,8 @@ public class Main {
                 new WeatherCache(DATA_DIR.resolve("weather.json")), weatherThread,
                 message -> System.err.println(message));
         headerZone.add(new WeatherPanel(weather, i18n), BorderLayout.SOUTH);
-
+        // 6 bis. Le bandeau de contenus religieux (module B)
+        ContentModule.install(window, bus, config, DATA_DIR);
         // 7. Le thème et le fond d'écran (C7) : peignent toute la fenêtre, et la repeignent
         //    quand c.theme ou c.background.image change. Doit venir après les étapes qui
         //    remplissent les zones, pour les peindre aussi.

@@ -1,46 +1,46 @@
 package com.tawkit.b.ui;
 
-import com.tawkit.b.model.ContentContext;
-import com.tawkit.b.model.ContentItem;
-import com.tawkit.b.model.ContentType;
-import com.tawkit.b.rotation.ContentRotator;
-import com.tawkit.b.storage.ContentRepository;
-import com.tawkit.b.storage.DefaultContents;
+import com.tawkit.b.ContentModule;
+import com.tawkit.core.Event;
+import com.tawkit.core.EventBus;
+import com.tawkit.core.EventType;
 import com.tawkit.core.MainWindow;
+import com.tawkit.core.PropertiesConfigService;
+import com.tawkit.core.SimpleEventBus;
 
+import javax.swing.JButton;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
-import javax.swing.Timer;
-import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
-/** Démo : le TextBanner posé dans la vraie fenêtre principale de Marwa. */
+/** Démo du module B dans la vraie fenêtre : deux boutons simulent les événements d'Youssef. */
 public class BannerDemo {
 
-    public static void main(String[] args) {
-        ContentRepository repository = new ContentRepository();
-        repository.replaceAll(DefaultContents.load());
-        repository.add(new ContentItem(ContentType.AYAH, "نص تجريبي قصير", null, ContentContext.ANY, null));
-        repository.add(new ContentItem(ContentType.AYAH, "نص تجريبي طويل ".repeat(20), null, ContentContext.ANY, null));
-        ContentRotator rotator = new ContentRotator(repository);
+    public static void main(String[] args) throws IOException {
+        Path dir = Files.createTempDirectory("tawkit-demo");          // dossier jetable, données neuves
+        PropertiesConfigService config = new PropertiesConfigService(dir.resolve("config.properties"));
+        config.set("b.dua.afterAdhan.sec", "10");                       // 10 s pour que la démo soit rapide
+        EventBus bus = new SimpleEventBus();
 
-        SwingUtilities.invokeLater(() -> createAndShow(rotator));
-    }
+        SwingUtilities.invokeLater(() -> {
+            MainWindow window = new MainWindow();
+            ContentModule.install(window, bus, config, dir);
 
-    private static void createAndShow(ContentRotator rotator) {
-        MainWindow window = new MainWindow();
+            JButton adhan = new JButton("Simuler l'adhan (Fajr)");
+            adhan.addActionListener(e -> bus.publish(Event.ofPrayer(EventType.PRAYER_TIME, "FAJR")));
+            JButton iqama = new JButton("Simuler l'iqama");
+            iqama.addActionListener(e -> bus.publish(Event.of(EventType.IQAMA)));
 
-        TextBanner banner = new TextBanner();
-        JPanel zone = window.getBannerZone();
-        zone.removeAll();                       // on retire l'étiquette provisoire
-        zone.setLayout(new BorderLayout());
-        zone.add(banner, BorderLayout.CENTER);
+            JPanel zone = window.getTableZone();
+            zone.removeAll();
+            zone.setLayout(new FlowLayout());
+            zone.add(adhan);
+            zone.add(iqama);
 
-        Timer timer = new Timer(4000, event ->
-                rotator.next(ContentType.AYAH, ContentContext.ANY)
-                       .ifPresent(item -> banner.showText(item.getText())));
-        timer.setInitialDelay(0);
-        timer.start();
-
-        window.setVisible(true);
+            window.setVisible(true);
+        });
     }
 }

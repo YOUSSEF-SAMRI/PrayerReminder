@@ -16,6 +16,14 @@
     "active": true
   },
   {
+    "id": "default-dua-02",
+    "type": "DUA",
+    "text": "نص تجريبي للدعاء قبل الإقامة",
+    "source": "PROVISOIRE : à remplacer par un texte validé",
+    "context": "BEFORE_IQAMA",
+    "active": true
+  },
+  {
     "id": "default-hadith-01",
     "type": "HADITH",
     "text": "نص تجريبي للحديث",
