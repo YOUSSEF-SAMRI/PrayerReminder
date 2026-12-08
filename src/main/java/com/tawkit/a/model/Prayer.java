@@ -12,8 +12,6 @@ public enum Prayer {
         return new Prayer[] {FAJR, SHURUQ, DHUHR, ASR, MAGHRIB, ISHA};
     }
 
-    public String KeyTraduction(){
-        return "prayer."+ name();
-    }
+    public String i18nKey() { return "a.prayer." + name(); }
 
 }

@@ -43,4 +43,8 @@ public class DayTimesTest {
         assertTrue(Prayer.FAJR.hasAdhan());
         assertEquals(6 , Prayer.dailyPrayers().length);
     }
+    @Test
+    void i18nKeyUsesTheConstantName() {
+        assertEquals("a.prayer.FAJR", Prayer.FAJR.i18nKey());
+    }
 }
