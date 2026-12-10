@@ -1,5 +1,6 @@
 package com.tawkit.a.service;
 
+import com.tawkit.a.model.Prayer;
 import com.tawkit.a.provider.PrayerTimesProvider;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -10,6 +11,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.IntSupplier;
+import java.util.function.ToIntFunction;
 
 /**
  * Dit, à chaque appel, quels événements doivent être publiés maintenant.
@@ -32,12 +34,24 @@ public final class EventEngine {
 
     private final PrayerTimesProvider provider;
     private final IntSupplier beforeMinutes;
+    private final ToIntFunction<Prayer> iqamaDelay;
     private final Map<LocalDate, List<ScheduledEvent>> schedules = new HashMap<>();
     private final Map<String, ZonedDateTime> fired = new HashMap<>();
 
+    /** Sans iqama (compatibilité avec A5). */
     public EventEngine(PrayerTimesProvider provider, IntSupplier beforeMinutes) {
+        this(provider, beforeMinutes, p -> 0);
+    }
+
+    /**
+     * @param beforeMinutes minutes d'alerte avant chaque prière (0 = désactivé)
+     * @param iqamaDelay    délai adhan -> iqama par prière, en minutes (0 = pas d'iqama)
+     */
+    public EventEngine(PrayerTimesProvider provider, IntSupplier beforeMinutes,
+                       ToIntFunction<Prayer> iqamaDelay) {
         this.provider = provider;
         this.beforeMinutes = beforeMinutes;
+        this.iqamaDelay = iqamaDelay;
     }
 
     /** @return les événements à publier maintenant, triés par heure */
@@ -45,7 +59,7 @@ public final class EventEngine {
         LocalDate today = now.toLocalDate();
         List<ScheduledEvent> due = new ArrayList<>();
 
-        // La veille aussi : son minuit islamique tombe après minuit civil.
+        // La veille aussi : son minuit islamique (ou l'iqama d'Isha) tombe après minuit civil.
         for (LocalDate d : List.of(today.minusDays(1), today)) {
             for (ScheduledEvent e : scheduleOf(d, now)) {
                 if (e.time().isAfter(now)) {
@@ -65,7 +79,7 @@ public final class EventEngine {
         return due;
     }
 
-    /** À appeler quand les horaires ou le délai d'alerte changent (admin). */
+    /** À appeler quand les horaires ou les délais changent (admin) : le planning est reconstruit. */
     public synchronized void invalidate() {
         schedules.clear();
     }
@@ -73,7 +87,8 @@ public final class EventEngine {
     private List<ScheduledEvent> scheduleOf(LocalDate date, ZonedDateTime now) {
         List<ScheduledEvent> cached = schedules.get(date);
         if (cached == null) {
-            cached = DaySchedule.build(date, provider, beforeMinutes.getAsInt(), now.getZone());
+            cached = DaySchedule.build(date, provider, beforeMinutes.getAsInt(),
+                    iqamaDelay, now.getZone());
             schedules.put(date, cached);
         }
         return cached;

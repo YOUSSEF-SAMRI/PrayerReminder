@@ -12,19 +12,28 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.ToIntFunction;
 
 /** Construit la liste des événements d'une journée, avec leur instant exact. */
 public final class DaySchedule {
 
     private DaySchedule() { }
 
-    /**
-     * @param beforeMinutes minutes avant chaque prière pour BEFORE_PRAYER (0 = désactivé)
-     * @return les événements du jour {@code date}, triés par heure. MIDNIGHT et LAST_THIRD
-     *         peuvent tomber le lendemain (minuit islamique après minuit civil).
-     */
+    /** Sans iqama (compatibilité avec A5). */
     public static List<ScheduledEvent> build(LocalDate date, PrayerTimesProvider provider,
                                              int beforeMinutes, ZoneId zone) {
+        return build(date, provider, beforeMinutes, p -> 0, zone);
+    }
+
+    /**
+     * @param beforeMinutes minutes avant chaque prière pour BEFORE_PRAYER (0 = désactivé)
+     * @param iqamaDelay    délai adhan -> iqama par prière, en minutes (0 = pas d'iqama)
+     * @return les événements du jour {@code date}, triés par heure. IQAMA, MIDNIGHT et
+     *         LAST_THIRD peuvent tomber le lendemain.
+     */
+    public static List<ScheduledEvent> build(LocalDate date, PrayerTimesProvider provider,
+                                             int beforeMinutes, ToIntFunction<Prayer> iqamaDelay,
+                                             ZoneId zone) {
         List<ScheduledEvent> events = new ArrayList<>();
         DayTimes day = provider.timesFor(date);
 
@@ -32,13 +41,17 @@ public final class DaySchedule {
 
         for (Prayer p : Prayer.dailyPrayers()) {
             if (!p.hasAdhan()) {
-                continue;                       // Shuruq : ni adhan ni alerte
+                continue;                       // Shuruq : ni adhan, ni alerte, ni iqama
             }
             ZonedDateTime time = instant(date, day, p, zone);
             events.add(new ScheduledEvent(EventType.PRAYER_TIME, p, 0, time));
             if (beforeMinutes > 0) {
                 events.add(new ScheduledEvent(EventType.BEFORE_PRAYER, p, beforeMinutes,
                         time.minusMinutes(beforeMinutes)));
+            }
+            int delay = iqamaDelay.applyAsInt(p);
+            if (delay > 0) {
+                events.add(new ScheduledEvent(EventType.IQAMA, p, delay, time.plusMinutes(delay)));
             }
         }
 
