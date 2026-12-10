@@ -1,0 +1,77 @@
+[
+  {
+    "id": "default-ayah-01",
+    "type": "AYAH",
+    "text": "نص تجريبي للآية",
+    "source": "PROVISOIRE : à remplacer par un texte validé",
+    "context": "ANY",
+    "active": true
+  },
+  {
+    "id": "default-dua-01",
+    "type": "DUA",
+    "text": "نص تجريبي للدعاء",
+    "source": "PROVISOIRE : à remplacer par un texte validé",
+    "context": "AFTER_ADHAN",
+    "active": true
+  },
+  {
+    "id": "default-dua-02",
+    "type": "DUA",
+    "text": "نص تجريبي للدعاء قبل الإقامة",
+    "source": "PROVISOIRE : à remplacer par un texte validé",
+    "context": "BEFORE_IQAMA",
+    "active": true
+  },
+  {
+    "id": "default-hadith-01",
+    "type": "HADITH",
+    "text": "نص تجريبي للحديث",
+    "source": "PROVISOIRE : à remplacer par un texte validé",
+    "context": "ANY",
+    "active": true
+  },
+  {
+    "id": "default-dhikr-01",
+    "type": "DHIKR",
+    "text": "نص تجريبي للاستغفار",
+    "source": "PROVISOIRE : étape istighfar, à remplacer par un texte validé",
+    "context": "AFTER_PRAYER",
+    "active": true
+  },
+  {
+    "id": "default-dhikr-02",
+    "type": "DHIKR",
+    "text": "نص تجريبي للتسبيح",
+    "source": "PROVISOIRE : étape tasbih, à remplacer par un texte validé",
+    "context": "AFTER_PRAYER",
+    "repetitions": 33,
+    "active": true
+  },
+  {
+    "id": "default-dhikr-03",
+    "type": "DHIKR",
+    "text": "نص تجريبي للتحميد",
+    "source": "PROVISOIRE : étape tahmid, à remplacer par un texte validé",
+    "context": "AFTER_PRAYER",
+    "repetitions": 33,
+    "active": true
+  },
+  {
+    "id": "default-dhikr-04",
+    "type": "DHIKR",
+    "text": "نص تجريبي للتكبير",
+    "source": "PROVISOIRE : étape takbir, à remplacer par un texte validé",
+    "context": "AFTER_PRAYER",
+    "repetitions": 33,
+    "active": true
+  },
+  {
+    "id": "default-dhikr-05",
+    "type": "DHIKR",
+    "text": "نص تجريبي لآية الكرسي",
+    "source": "PROVISOIRE : étape ayat al-kursi, à remplacer par un texte validé",
+    "context": "AFTER_PRAYER",
+    "active": true
+  }
+]
