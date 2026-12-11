@@ -48,7 +48,7 @@ public final class DaySchedule {
 
         events.add(new ScheduledEvent(EventType.DAY_CHANGED, null, 0, date.atStartOfDay(zone)));
 
-        for (Prayer p : Prayer.dailyPrayers()) {
+        for (Prayer p : day.prayers()) {
             if (!p.hasAdhan()) {
                 continue;                       // Shuruq : ni adhan, ni alerte, ni iqama
             }
