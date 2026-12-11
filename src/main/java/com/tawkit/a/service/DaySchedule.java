@@ -22,18 +22,27 @@ public final class DaySchedule {
     /** Sans iqama (compatibilité avec A5). */
     public static List<ScheduledEvent> build(LocalDate date, PrayerTimesProvider provider,
                                              int beforeMinutes, ZoneId zone) {
-        return build(date, provider, beforeMinutes, p -> 0, zone);
+        return build(date, provider, beforeMinutes, p -> 0, -1, zone);
     }
 
-    /**
-     * @param beforeMinutes minutes avant chaque prière pour BEFORE_PRAYER (0 = désactivé)
-     * @param iqamaDelay    délai adhan -> iqama par prière, en minutes (0 = pas d'iqama)
-     * @return les événements du jour {@code date}, triés par heure. IQAMA, MIDNIGHT et
-     *         LAST_THIRD peuvent tomber le lendemain.
-     */
+    /** Avec iqama, sans PRAYER_END (compatibilité avec A6). */
     public static List<ScheduledEvent> build(LocalDate date, PrayerTimesProvider provider,
                                              int beforeMinutes, ToIntFunction<Prayer> iqamaDelay,
                                              ZoneId zone) {
+        return build(date, provider, beforeMinutes, iqamaDelay, -1, zone);
+    }
+
+    /**
+     * @param beforeMinutes      minutes avant chaque prière pour BEFORE_PRAYER (0 = désactivé)
+     * @param iqamaDelay         délai adhan -> iqama par prière, en minutes (0 = pas d'iqama)
+     * @param afterIqamaSeconds  durée du message + de l'écran noir, en secondes : PRAYER_END
+     *                           tombe à l'iqama + cette durée (négatif = pas de PRAYER_END)
+     * @return les événements du jour {@code date}, triés par heure. IQAMA, PRAYER_END, MIDNIGHT
+     *         et LAST_THIRD peuvent tomber le lendemain.
+     */
+    public static List<ScheduledEvent> build(LocalDate date, PrayerTimesProvider provider,
+                                             int beforeMinutes, ToIntFunction<Prayer> iqamaDelay,
+                                             int afterIqamaSeconds, ZoneId zone) {
         List<ScheduledEvent> events = new ArrayList<>();
         DayTimes day = provider.timesFor(date);
 
@@ -51,7 +60,12 @@ public final class DaySchedule {
             }
             int delay = iqamaDelay.applyAsInt(p);
             if (delay > 0) {
-                events.add(new ScheduledEvent(EventType.IQAMA, p, delay, time.plusMinutes(delay)));
+                ZonedDateTime iqama = time.plusMinutes(delay);
+                events.add(new ScheduledEvent(EventType.IQAMA, p, delay, iqama));
+                if (afterIqamaSeconds >= 0) {
+                    events.add(new ScheduledEvent(EventType.PRAYER_END, p, 0,
+                            iqama.plusSeconds(afterIqamaSeconds)));
+                }
             }
         }
 

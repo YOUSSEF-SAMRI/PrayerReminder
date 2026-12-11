@@ -1,6 +1,9 @@
 package com.tawkit.a.service;
 
+import com.tawkit.a.model.Prayer;
+import com.tawkit.core.Event;
 import com.tawkit.core.EventBus;
+import com.tawkit.core.EventType;
 import java.time.ZonedDateTime;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -46,6 +49,22 @@ public final class PrayerScheduler {
         if (executor != null) {
             executor.shutdownNow();
             executor = null;
+        }
+    }
+
+    /**
+     * L'écran noir a été fermé par un clic : publie PRAYER_END tout de suite, une seule fois.
+     *
+     * @param scheduledEnd l'heure prévue de la fin de l'écran noir (celle de PRAYER_END)
+     */
+    public void endBlackoutNow(Prayer prayer, ZonedDateTime scheduledEnd) {
+        String key = ScheduledEvent.keyOf(EventType.PRAYER_END, prayer, scheduledEnd);
+        if (engine.markFired(key, scheduledEnd)) {
+            try {
+                bus.publish(Event.ofPrayer(EventType.PRAYER_END, prayer.name()));
+            } catch (RuntimeException ex) {
+                report(ex);
+            }
         }
     }
 

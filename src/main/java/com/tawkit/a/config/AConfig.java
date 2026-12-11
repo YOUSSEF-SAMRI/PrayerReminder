@@ -66,6 +66,11 @@ public final class AConfig {
         return readInt(reader, KEY_BLACKOUT_MINUTES, DEFAULT_BLACKOUT_MINUTES, 0, 60);
     }
 
+    /** Durée du message d'iqama + de l'écran noir, en secondes : sert à placer PRAYER_END. */
+    public static int afterIqamaSeconds(Function<String, String> reader) {
+        return iqamaMessageSeconds(reader) + blackoutMinutes(reader) * 60;
+    }
+
     private static int readInt(Function<String, String> reader, String key,
                                int fallback, int min, int max) {
         try {
