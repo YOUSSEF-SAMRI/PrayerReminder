@@ -39,7 +39,7 @@ public final class PhaseResolver {
         // La veille aussi : l'iqama d'Isha peut tomber après minuit.
         for (LocalDate date : new LocalDate[] {today.minusDays(1), today}) {
             DayTimes day = provider.timesFor(date);
-            for (Prayer p : Prayer.dailyPrayers()) {
+            for (Prayer p : day.prayers()) {
                 int delay = iqamaDelay.applyAsInt(p);
                 if (!p.hasAdhan() || delay <= 0) {
                     continue;                           // pas d'adhan, ou iqama désactivée

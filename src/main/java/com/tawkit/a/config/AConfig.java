@@ -25,6 +25,12 @@ public final class AConfig {
     public static final String KEY_BLACKOUT_MINUTES = "a.blackout.minutes";
     public static final int DEFAULT_BLACKOUT_MINUTES = 10;
 
+    /** Prière du vendredi : heure (HH:mm, vide = heure de Dhuhr), délai d'iqama, message. */
+    public static final String KEY_JUMUA_TIME = "a.jumua.time";
+    public static final String KEY_JUMUA_DELAY = "a.jumua.delay";
+    public static final String KEY_JUMUA_MESSAGE = "a.jumua.message";
+    public static final int DEFAULT_JUMUA_DELAY = 30;
+
     private AConfig() { }
 
     /** Minutes d'alerte avant chaque prière : 0 = désactivé, valeur invalide = 10. */
@@ -35,25 +41,40 @@ public final class AConfig {
     /**
      * Délai entre l'adhan et l'iqama, en minutes.
      * 0 = pas d'iqama ; valeur absente, invalide ou négative = délai par défaut ;
-     * plafonné à 120. Shuruq n'a pas d'iqama ; le vendredi (JUMUA) a son propre
-     * réglage (tâche A9) et renvoie 0 ici.
+     * plafonné à 120. Shuruq n'a pas d'iqama. La prière du vendredi (JUMUA) lit
+     * {@code a.jumua.delay} (30 par défaut).
      */
     public static int iqamaDelay(Prayer prayer, Function<String, String> reader) {
-        if (!prayer.hasAdhan() || prayer == Prayer.JUMUA) {
+        if (!prayer.hasAdhan()) {
             return 0;
         }
+        String key = prayer == Prayer.JUMUA ? KEY_JUMUA_DELAY : KEY_IQAMA_PREFIX + prayer.name();
         int fallback = defaultIqama(prayer);
         try {
-            int v = Integer.parseInt(reader.apply(KEY_IQAMA_PREFIX + prayer.name()).trim());
+            int v = Integer.parseInt(reader.apply(key).trim());
             return v < 0 ? fallback : Math.min(v, MAX_IQAMA_MINUTES);
         } catch (RuntimeException e) {
             return fallback;
         }
     }
 
-    /** Valeurs du cahier des charges : 15, 15, 15, 10, 15. */
+    /** Valeurs par défaut : 15, 15, 15, 10, 15 (cahier des charges) et 30 pour le vendredi. */
     public static int defaultIqama(Prayer prayer) {
+        if (prayer == Prayer.JUMUA) {
+            return DEFAULT_JUMUA_DELAY;
+        }
         return prayer == Prayer.MAGHRIB ? 10 : 15;
+    }
+
+    /** Message d'iqama personnalisé pour cette prière (null ou vide = texte par défaut). */
+    public static String iqamaMessage(Prayer prayer, Function<String, String> reader) {
+        if (prayer == Prayer.JUMUA) {
+            String friday = reader.apply(KEY_JUMUA_MESSAGE);
+            if (friday != null && !friday.isBlank()) {
+                return friday;
+            }
+        }
+        return reader.apply(KEY_IQAMA_MESSAGE);
     }
 
     /** Durée du message d'iqama : 30 s par défaut, entre 5 et 300. */

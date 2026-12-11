@@ -41,8 +41,38 @@ class AConfigIqamaTest {
     }
 
     @Test
-    void shuruqAndJumuaHaveNoIqamaHere() {
+    void shuruqHasNoIqama() {
         assertEquals(0, AConfig.iqamaDelay(Prayer.SHURUQ, k -> "15"));
-        assertEquals(0, AConfig.iqamaDelay(Prayer.JUMUA, k -> "15"));
+    }
+
+    @Test
+    void jumuaReadsItsOwnKeyWithThirtyMinutesByDefault() {
+        assertEquals(30, AConfig.iqamaDelay(Prayer.JUMUA, k -> null));
+        assertEquals(20, AConfig.iqamaDelay(Prayer.JUMUA,
+                k -> k.equals("a.jumua.delay") ? "20" : "99"));
+        assertEquals(0, AConfig.iqamaDelay(Prayer.JUMUA, k -> "0"));
+    }
+
+    @Test
+    void jumuaMessageOverridesTheIqamaMessageOnlyForJumua() {
+        java.util.function.Function<String, String> config = k -> switch (k) {
+            case "a.jumua.message" -> "Message du vendredi";
+            case "a.iqama.message" -> "Message général";
+            default -> null;
+        };
+
+        assertEquals("Message du vendredi", AConfig.iqamaMessage(Prayer.JUMUA, config));
+        assertEquals("Message général", AConfig.iqamaMessage(Prayer.DHUHR, config));
+    }
+
+    @Test
+    void blankJumuaMessageFallsBackToTheGeneralOne() {
+        java.util.function.Function<String, String> config = k -> switch (k) {
+            case "a.jumua.message" -> "  ";
+            case "a.iqama.message" -> "Message général";
+            default -> null;
+        };
+
+        assertEquals("Message général", AConfig.iqamaMessage(Prayer.JUMUA, config));
     }
 }

@@ -2,12 +2,13 @@ package com.tawkit.a.ui;
 
 import com.tawkit.a.model.Phase;
 import com.tawkit.a.model.PhaseState;
+import com.tawkit.a.model.Prayer;
 import com.tawkit.a.service.CountdownFormatter;
 import com.tawkit.core.I18n;
 import java.awt.BorderLayout;
 import java.time.Duration;
 import java.time.ZonedDateTime;
-import java.util.function.Supplier;
+import java.util.function.Function;
 import javax.swing.JPanel;
 
 /** Affiche ou cache l'écran d'iqama dans le calque plein écran. Thread Swing uniquement. */
@@ -15,11 +16,15 @@ public final class IqamaOverlay {
 
     private final JPanel zone;
     private final I18n i18n;
-    private final Supplier<String> customMessage;
+    private final Function<Prayer, String> customMessage;
     private final IqamaPanel panel = new IqamaPanel();
     private boolean open;
 
-    public IqamaOverlay(JPanel zone, I18n i18n, Supplier<String> customMessage) {
+    /**
+     * @param customMessage donne le message personnalisé d'une prière (null ou vide = texte
+     *                      traduit par défaut) ; permet un message propre au vendredi
+     */
+    public IqamaOverlay(JPanel zone, I18n i18n, Function<Prayer, String> customMessage) {
         this.zone = zone;
         this.i18n = i18n;
         this.customMessage = customMessage;
@@ -33,9 +38,9 @@ public final class IqamaOverlay {
                     CountdownFormatter.format(Duration.between(now, state.end())));
         } else if (state.phase() == Phase.IQAMA_MESSAGE) {
             open();
-            panel.showMessage(i18n.t(state.prayer().i18nKey()), message());
+            panel.showMessage(i18n.t(state.prayer().i18nKey()), message(state.prayer()));
         } else {
-            close();            // IDLE (et BLACKOUT, géré à la tâche A8)
+            close();            // IDLE (et BLACKOUT, géré par BlackoutOverlay)
         }
     }
 
@@ -46,8 +51,8 @@ public final class IqamaOverlay {
         }
     }
 
-    private String message() {
-        String custom = customMessage.get();
+    private String message(Prayer prayer) {
+        String custom = customMessage.apply(prayer);
         return (custom == null || custom.isBlank()) ? i18n.t("a.iqama.message.default") : custom;
     }
 

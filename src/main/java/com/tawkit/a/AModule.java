@@ -3,6 +3,7 @@ package com.tawkit.a;
 import com.tawkit.a.config.AConfig;
 import com.tawkit.a.model.PhaseState;
 import com.tawkit.a.model.Prayer;
+import com.tawkit.a.provider.FridayTimesProvider;
 import com.tawkit.a.provider.ManualTimesProvider;
 import com.tawkit.a.provider.PrayerTimesProvider;
 import com.tawkit.a.service.CountdownController;
@@ -52,7 +53,8 @@ public final class AModule {
     private AModule(MainWindow window, I18n i18n, Function<String, String> config,
                     EventBus bus, IntSupplier clockOffsetMinutes) {
         this.i18n = i18n;
-        this.provider = new ManualTimesProvider(config);
+        // Horaires saisis à la main, plus la prière du vendredi (JUMUA) le vendredi
+        this.provider = new FridayTimesProvider(new ManualTimesProvider(config), config);
         this.clock = new PrayerClock(AppClock.system(), clockOffsetMinutes);
         this.table = new PrayerTablePanel(key -> i18n.t(key));
         this.controller = new CountdownController(new NextPrayerResolver(provider));
@@ -68,7 +70,7 @@ public final class AModule {
         this.scheduler = new PrayerScheduler(engine, bus, clock::now);
 
         this.iqama = new IqamaOverlay(window.getOverlayZone(), i18n,
-                () -> config.apply(AConfig.KEY_IQAMA_MESSAGE));
+                prayer -> AConfig.iqamaMessage(prayer, config));
         this.blackout = new BlackoutOverlay(window.getOverlayZone(),
                 state -> scheduler.endBlackoutNow(state.prayer(), state.end()));
     }
