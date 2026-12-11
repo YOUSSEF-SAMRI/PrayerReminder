@@ -8,8 +8,12 @@ import java.time.ZonedDateTime;
 /** Un événement prévu à un instant précis. */
 public record ScheduledEvent(EventType type, Prayer prayer, int minutes, ZonedDateTime time) {
 
-    /** Identifie l'événement de façon unique : sert à ne le publier qu'une fois. */
+        /** Identifie l'événement de façon unique : sert à ne le publier qu'une fois. */
     public String key() {
+        return keyOf(type, prayer, time);
+    }
+
+    public static String keyOf(EventType type, Prayer prayer, ZonedDateTime time) {
         return type + "|" + (prayer == null ? "-" : prayer.name()) + "|" + time.toInstant();
     }
 

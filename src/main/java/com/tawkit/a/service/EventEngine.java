@@ -35,6 +35,7 @@ public final class EventEngine {
     private final PrayerTimesProvider provider;
     private final IntSupplier beforeMinutes;
     private final ToIntFunction<Prayer> iqamaDelay;
+    private final IntSupplier afterIqamaSeconds;
     private final Map<LocalDate, List<ScheduledEvent>> schedules = new HashMap<>();
     private final Map<String, ZonedDateTime> fired = new HashMap<>();
 
@@ -43,15 +44,22 @@ public final class EventEngine {
         this(provider, beforeMinutes, p -> 0);
     }
 
-    /**
-     * @param beforeMinutes minutes d'alerte avant chaque prière (0 = désactivé)
-     * @param iqamaDelay    délai adhan -> iqama par prière, en minutes (0 = pas d'iqama)
-     */
+    /** Avec iqama, sans PRAYER_END (compatibilité avec A6). */
     public EventEngine(PrayerTimesProvider provider, IntSupplier beforeMinutes,
                        ToIntFunction<Prayer> iqamaDelay) {
+        this(provider, beforeMinutes, iqamaDelay, () -> -1);
+    }
+
+    /**
+     * @param afterIqamaSeconds durée du message + de l'écran noir (PRAYER_END tombe à
+     *                          l'iqama + cette durée ; négatif = pas de PRAYER_END)
+     */
+    public EventEngine(PrayerTimesProvider provider, IntSupplier beforeMinutes,
+                       ToIntFunction<Prayer> iqamaDelay, IntSupplier afterIqamaSeconds) {
         this.provider = provider;
         this.beforeMinutes = beforeMinutes;
         this.iqamaDelay = iqamaDelay;
+        this.afterIqamaSeconds = afterIqamaSeconds;
     }
 
     /** @return les événements à publier maintenant, triés par heure */
@@ -59,7 +67,7 @@ public final class EventEngine {
         LocalDate today = now.toLocalDate();
         List<ScheduledEvent> due = new ArrayList<>();
 
-        // La veille aussi : son minuit islamique (ou l'iqama d'Isha) tombe après minuit civil.
+        // La veille aussi : son minuit islamique tombe après minuit civil.
         for (LocalDate d : List.of(today.minusDays(1), today)) {
             for (ScheduledEvent e : scheduleOf(d, now)) {
                 if (e.time().isAfter(now)) {
@@ -79,7 +87,17 @@ public final class EventEngine {
         return due;
     }
 
-    /** À appeler quand les horaires ou les délais changent (admin) : le planning est reconstruit. */
+    /**
+     * Marque un événement comme déjà publié (par exemple PRAYER_END après un clic sur
+     * l'écran noir), pour qu'il ne sorte pas une deuxième fois à l'heure prévue.
+     *
+     * @return vrai si l'événement n'avait pas encore été publié : l'appelant peut le publier
+     */
+    public synchronized boolean markFired(String key, ZonedDateTime time) {
+        return fired.putIfAbsent(key, time) == null;
+    }
+
+    /** À appeler quand les horaires ou les délais changent (admin). */
     public synchronized void invalidate() {
         schedules.clear();
     }
@@ -88,7 +106,7 @@ public final class EventEngine {
         List<ScheduledEvent> cached = schedules.get(date);
         if (cached == null) {
             cached = DaySchedule.build(date, provider, beforeMinutes.getAsInt(),
-                    iqamaDelay, now.getZone());
+                    iqamaDelay, afterIqamaSeconds.getAsInt(), now.getZone());
             schedules.put(date, cached);
         }
         return cached;
