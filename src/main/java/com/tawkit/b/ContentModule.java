@@ -1,5 +1,7 @@
 package com.tawkit.b;
+
 import com.tawkit.b.adhkar.AdhkarController;
+import com.tawkit.b.admin.ContentsTab;
 import com.tawkit.b.model.ContentItem;
 import com.tawkit.b.model.ContentType;
 import com.tawkit.b.rotation.ContentCoordinator;
@@ -9,6 +11,7 @@ import com.tawkit.b.storage.ContentFileStore;
 import com.tawkit.b.storage.ContentManager;
 import com.tawkit.b.storage.DefaultContents;
 import com.tawkit.b.ui.TextBanner;
+import com.tawkit.core.AdminTab;
 import com.tawkit.core.ConfigService;
 import com.tawkit.core.EventBus;
 import com.tawkit.core.MainWindow;
@@ -21,21 +24,24 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.Objects;
 import java.util.Optional;
 
-/** Point d'entrée du module B : branche les contenus religieux dans la fenêtre principale. */
+/** Point d'entrée du module B : contenus religieux, bandeau, adhkar et onglet admin. */
 public final class ContentModule {
 
     private static final Duration MAX_DUA_WINDOW = Duration.ofMinutes(30);
     private static final int MAX_AFTER_ADHAN_SEC = 30 * 60;
 
+    private final EventBus bus;
     private final ConfigService config;
     private final ContentManager manager;
     private final TextBanner banner = new TextBanner();
     private final ContentCoordinator coordinator;
     private final Timer timer;
 
-    private ContentModule(MainWindow window, EventBus bus, ConfigService config, Path dataDir) {
+    private ContentModule(EventBus bus, ConfigService config, Path dataDir) {
+        this.bus = bus;
         this.config = config;
         this.manager = new ContentManager(new ContentFileStore(dataDir.resolve("contents.json")));
         loadContents();
@@ -48,23 +54,40 @@ public final class ContentModule {
 
         this.timer = new Timer(0, event -> showNext());
         this.timer.setRepeats(false);
+    }
 
+    /** Étape 1 : crée le module, sans fenêtre. Permet d'obtenir l'onglet admin avant l'ouverture de la fenêtre. */
+    public static ContentModule create(EventBus bus, ConfigService config, Path dataDir) {
+        Objects.requireNonNull(bus, "bus obligatoire");
+        Objects.requireNonNull(config, "config obligatoire");
+        Objects.requireNonNull(dataDir, "dataDir obligatoire");
+        return new ContentModule(bus, config, dataDir);
+    }
+
+    /** Étape 2 (thread Swing) : pose le bandeau et les adhkar dans la fenêtre, puis démarre la rotation. */
+    public void attach(MainWindow window) {
         JPanel zone = window.getBannerZone();
         zone.removeAll();                          // enlève l'étiquette provisoire
         zone.setLayout(new BorderLayout());
         zone.add(banner, BorderLayout.CENTER);
+
+        new AdhkarController(bus, config, manager.getRepository(), window.getOverlayZone()).start();
+        coordinator.start();
+        showNext();
     }
 
-    /** À appeler depuis le thread Swing, avant la création du thème (pour qu'il peigne aussi le bandeau). */
-       public static ContentModule install(MainWindow window, EventBus bus, ConfigService config, Path dataDir) {
-        ContentModule module = new ContentModule(window, bus, config, dataDir);
-        module.coordinator.start();
-        new AdhkarController(bus, config, module.manager.getRepository(), window.getOverlayZone()).start();
-        module.showNext();
+    /** Raccourci : create + attach (utilisé par la démo). */
+    public static ContentModule install(MainWindow window, EventBus bus, ConfigService config, Path dataDir) {
+        ContentModule module = create(bus, config, dataDir);
+        module.attach(window);
         return module;
     }
 
-    /** Pour l'éditeur admin (B5) : accès au gestionnaire de contenus. */
+    /** L'onglet « Contenus » de la fenêtre admin. */
+    public AdminTab adminTab() {
+        return new ContentsTab(manager);
+    }
+
     public ContentManager getManager() {
         return manager;
     }
