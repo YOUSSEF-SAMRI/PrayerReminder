@@ -5,6 +5,7 @@ import com.tawkit.b.model.ContentContext;
 import com.tawkit.b.model.ContentItem;
 import com.tawkit.b.model.ContentType;
 import com.tawkit.b.storage.ContentManager;
+import com.tawkit.b.ui.ArabicFonts;
 import com.tawkit.b.ui.TextBanner;
 import com.tawkit.core.AdminTab;
 import com.tawkit.core.ConfigService;
@@ -76,6 +77,8 @@ public class ContentsTab implements AdminTab {
     private final JSpinner eveningMinutes = spinner(5, 1, 30);
     private final JCheckBox morningEnabled = new JCheckBox("Activer les adhkar du matin", true);
     private final JCheckBox eveningEnabled = new JCheckBox("Activer les adhkar du soir", true);
+    private final JComboBox<String> fontBox = new JComboBox<>();
+    private boolean fontsLoaded;
 
     public ContentsTab(ContentManager manager) {
         this.manager = Objects.requireNonNull(manager, "manager obligatoire");
@@ -105,6 +108,15 @@ public class ContentsTab implements AdminTab {
         eveningMinutes.setValue(clamp(config.getInt(AdhkarSchedule.minutesKey(ContentContext.EVENING), 5), 1, 30));
         morningEnabled.setSelected(AdhkarSchedule.isEnabled(config, AdhkarSchedule.MORNING_ENABLED_KEY));
         eveningEnabled.setSelected(AdhkarSchedule.isEnabled(config, AdhkarSchedule.EVENING_ENABLED_KEY));
+
+        if (!fontsLoaded) {                         // la liste des polices installées est lue une seule fois
+            for (String name : ArabicFonts.choices()) {
+                fontBox.addItem(name);
+            }
+            fontsLoaded = true;
+        }
+        fontBox.setSelectedItem(config.get(ArabicFonts.KEY, ArabicFonts.BUNDLED_NAME));
+        preview.setBaseFont(ArabicFonts.forConfig(config));
     }
 
     /** Appelée seulement quand l'admin clique sur « Enregistrer » : c'est ici que les contenus sont appliqués. */
@@ -119,6 +131,7 @@ public class ContentsTab implements AdminTab {
         values.put(AdhkarSchedule.minutesKey(ContentContext.EVENING), String.valueOf(intOf(eveningMinutes)));
         values.put(AdhkarSchedule.MORNING_ENABLED_KEY, String.valueOf(morningEnabled.isSelected()));
         values.put(AdhkarSchedule.EVENING_ENABLED_KEY, String.valueOf(eveningEnabled.isSelected()));
+        values.put(ArabicFonts.KEY, String.valueOf(fontBox.getSelectedItem()));
         return values;
     }
 
@@ -202,6 +215,7 @@ public class ContentsTab implements AdminTab {
         row(settings, 4, "Adhkar du soir (minutes)", eveningMinutes);
         row(settings, 5, "", morningEnabled);
         row(settings, 6, "", eveningEnabled);
+        row(settings, 7, "Police du texte arabe", fontBox);
 
         root.add(left, BorderLayout.WEST);
         root.add(center, BorderLayout.CENTER);

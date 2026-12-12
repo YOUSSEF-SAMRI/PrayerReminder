@@ -1,5 +1,5 @@
 package com.tawkit.b.adhkar;
-
+import com.tawkit.b.ui.ArabicFonts;
 import com.tawkit.a.model.Prayer;
 import com.tawkit.b.model.ContentContext;
 import com.tawkit.b.rotation.ContentCoordinator;
@@ -87,6 +87,7 @@ public class AdhkarController {
             System.err.println("Adhkar : " + e.getMessage());
             return false;
         }
+        screen.setTextFont(ArabicFonts.forConfig(config));
         screen.reset();
         overlay.removeAll();
         overlay.add(screen, BorderLayout.CENTER);

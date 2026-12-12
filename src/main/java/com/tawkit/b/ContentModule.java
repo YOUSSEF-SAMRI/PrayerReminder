@@ -1,5 +1,5 @@
 package com.tawkit.b;
-
+import com.tawkit.b.ui.ArabicFonts;
 import com.tawkit.b.adhkar.AdhkarController;
 import com.tawkit.b.admin.ContentsTab;
 import com.tawkit.b.model.ContentItem;
@@ -70,7 +70,9 @@ public final class ContentModule {
         zone.removeAll();                          // enlève l'étiquette provisoire
         zone.setLayout(new BorderLayout());
         zone.add(banner, BorderLayout.CENTER);
-
+        banner.setBaseFont(ArabicFonts.forConfig(config));
+        config.addListener("b.font", (key, value) ->            // changement de police sans redémarrage
+                SwingUtilities.invokeLater(() -> banner.setBaseFont(ArabicFonts.forConfig(config))));
         new AdhkarController(bus, config, manager.getRepository(), window.getOverlayZone()).start();
         coordinator.start();
         showNext();
