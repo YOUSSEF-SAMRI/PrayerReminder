@@ -127,5 +127,7 @@ public class Main {
 
         window.setVisible(true);
         weather.start();                              // cache tout de suite, puis mise à jour Internet
+
+        
     }
 }
