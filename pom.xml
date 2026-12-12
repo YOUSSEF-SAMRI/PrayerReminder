@@ -27,6 +27,12 @@
 
         <!-- Lecture du JSON d'Open-Meteo (tâche C9). -->
     
+        <!--Youssef zad had leaiba-->
+        <dependency>
+            <groupId>com.batoulapps.adhan</groupId>
+            <artifactId>adhan</artifactId>
+            <version>1.2.1</version>
+        </dependency>
 
         <dependency>
             <groupId>org.junit.jupiter</groupId>

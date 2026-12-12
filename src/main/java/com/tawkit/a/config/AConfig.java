@@ -31,7 +31,24 @@ public final class AConfig {
     public static final String KEY_JUMUA_MESSAGE = "a.jumua.message";
     public static final int DEFAULT_JUMUA_DELAY = 30;
 
+    /** Mode des horaires : « manual » (saisis à la main) ou « auto » (calculés). */
+    public static final String KEY_MODE = "a.mode";
+
+    /** Lieu et méthode du calcul automatique (par défaut : Fès, méthode du Maroc). */
+    public static final String KEY_LAT = "a.lat";
+    public static final String KEY_LON = "a.lon";
+    public static final String KEY_METHOD = "a.method";
+    public static final double DEFAULT_LAT = 34.0331;
+    public static final double DEFAULT_LON = -5.0003;
+    public static final String DEFAULT_METHOD = "MOROCCO";
+
     private AConfig() { }
+
+    /** @return vrai si les horaires sont calculés automatiquement ; tout autre valeur = manuel */
+    public static boolean isAuto(Function<String, String> reader) {
+        String mode = reader.apply(KEY_MODE);
+        return mode != null && mode.trim().equalsIgnoreCase("auto");
+    }
 
     /** Minutes d'alerte avant chaque prière : 0 = désactivé, valeur invalide = 10. */
     public static int beforeMinutes(Function<String, String> reader) {

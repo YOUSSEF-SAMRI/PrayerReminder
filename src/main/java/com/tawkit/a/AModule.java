@@ -28,6 +28,10 @@ import java.util.function.IntSupplier;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 
+import com.tawkit.a.provider.AdhanLibCalculator;
+import com.tawkit.a.provider.AutoTimesProvider;
+import com.tawkit.a.provider.SwitchingTimesProvider;
+
 /**
  * Point d'entrée du module A : une seule ligne dans Main.java. Il construit tout
  * (horaires, horloge, planificateur, écrans) et le démarre.
@@ -53,8 +57,10 @@ public final class AModule {
     private AModule(MainWindow window, I18n i18n, Function<String, String> config,
                     EventBus bus, IntSupplier clockOffsetMinutes) {
         this.i18n = i18n;
-        // Horaires saisis à la main, plus la prière du vendredi (JUMUA) le vendredi
-        this.provider = new FridayTimesProvider(new ManualTimesProvider(config), config);
+        // Horaires : saisis à la main ou calculés (a.mode), puis la prière du vendredi
+        PrayerTimesProvider manual = new ManualTimesProvider(config);
+        PrayerTimesProvider auto = new AutoTimesProvider(new AdhanLibCalculator(), config, AppClock.ZONE);
+        this.provider = new FridayTimesProvider(new SwitchingTimesProvider(config, manual, auto), config);
         this.clock = new PrayerClock(AppClock.system(), clockOffsetMinutes);
         this.table = new PrayerTablePanel(key -> i18n.t(key));
         this.controller = new CountdownController(new NextPrayerResolver(provider));
