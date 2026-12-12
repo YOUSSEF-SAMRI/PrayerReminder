@@ -23,28 +23,36 @@ public class BannerDemo {
         Path dir = Files.createTempDirectory("tawkit-demo");          // dossier jetable, données neuves
         PropertiesConfigService config = new PropertiesConfigService(dir.resolve("config.properties"));
         config.set("b.dua.afterAdhan.sec", "10");                       // démo rapide
-        config.set("b.adhkar.minutes", "1");                            // 1 minute : 5 étapes de 12 s
+        config.set("b.adhkar.minutes", "1");                            // 1 minute chacune
+        config.set("b.adhkar.morning.minutes", "1");
+        config.set("b.adhkar.evening.minutes", "1");
         EventBus bus = new SimpleEventBus();
 
         SwingUtilities.invokeLater(() -> {
             MainWindow window = new MainWindow();
             ContentModule.install(window, bus, config, dir);
 
-            JButton adhan = new JButton("Simuler l'adhan (Fajr)");
-            adhan.addActionListener(e -> bus.publish(Event.ofPrayer(EventType.PRAYER_TIME, "FAJR")));
-            JButton iqama = new JButton("Simuler l'iqama");
-            iqama.addActionListener(e -> bus.publish(Event.of(EventType.IQAMA)));
-            JButton prayerEnd = new JButton("Simuler la fin de la prière (adhkar)");
-            prayerEnd.addActionListener(e -> bus.publish(Event.of(EventType.PRAYER_END)));
-
             JPanel zone = window.getTableZone();
             zone.removeAll();
             zone.setLayout(new FlowLayout());
-            zone.add(adhan);
-            zone.add(iqama);
-            zone.add(prayerEnd);
+            zone.add(button("Simuler l'adhan (Fajr)",
+                    () -> bus.publish(Event.ofPrayer(EventType.PRAYER_TIME, "FAJR"))));
+            zone.add(button("Simuler l'iqama",
+                    () -> bus.publish(Event.of(EventType.IQAMA))));
+            zone.add(button("Fin de prière (nom inconnu)",
+                    () -> bus.publish(Event.of(EventType.PRAYER_END))));
+            zone.add(button("Fin de Fajr (adhkar + matin)",
+                    () -> bus.publish(Event.ofPrayer(EventType.PRAYER_END, "FAJR"))));
+            zone.add(button("Fin d'Asr (adhkar + soir)",
+                    () -> bus.publish(Event.ofPrayer(EventType.PRAYER_END, "ASR"))));
 
             window.setVisible(true);
         });
+    }
+
+    private static JButton button(String label, Runnable action) {
+        JButton button = new JButton(label);
+        button.addActionListener(e -> action.run());
+        return button;
     }
 }
