@@ -198,6 +198,7 @@ public class ContentsTab implements AdminTab {
             filterBox.setSelectedIndex(0);
             refreshList(null);
         }));
+                actions.add(new ContentsReviewBar(root, model::snapshot));
 
         preview.setForeground(Color.WHITE);
         JPanel previewPanel = new JPanel(new BorderLayout());
