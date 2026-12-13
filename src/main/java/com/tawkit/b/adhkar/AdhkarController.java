@@ -33,8 +33,9 @@ public class AdhkarController {
     private final Timer timer = new Timer(TICK_MS, event -> tick());
     private final Deque<ContentContext> pending = new ArrayDeque<>();   // séries qui restent à afficher
 
-    private AdhkarPlan plan;
+        private AdhkarPlan plan;
     private long startNanos;
+    private Runnable onSequenceFinished = () -> { };     // appelé quand toutes les séries sont terminées;
 
     public AdhkarController(EventBus bus, ConfigService config, ContentRepository repository, JPanel overlay) {
         this.bus = Objects.requireNonNull(bus, "bus obligatoire");
@@ -42,7 +43,10 @@ public class AdhkarController {
         this.repository = Objects.requireNonNull(repository, "repository obligatoire");
         this.overlay = Objects.requireNonNull(overlay, "overlay obligatoire");
     }
-
+    /** Action à lancer quand toutes les séries d'adhkar sont terminées (par exemple : afficher les slides). */
+    public void setOnSequenceFinished(Runnable action) {
+        this.onSequenceFinished = Objects.requireNonNull(action, "action obligatoire");
+    }
     /** S'abonne à PRAYER_END. Le bus tourne hors du thread Swing : on repasse par invokeLater. */
     public void start() {
         bus.subscribe(EventType.PRAYER_END,
@@ -63,6 +67,7 @@ public class AdhkarController {
     }
 
     /** Lance la première série qui a des étapes ; passe à la suivante s'il n'y en a pas. */
+       /** Lance la première série qui a des étapes ; passe à la suivante s'il n'y en a pas. */
     private void startNext() {
         while (!pending.isEmpty()) {
             if (overlay.isVisible()) {
@@ -73,6 +78,7 @@ public class AdhkarController {
                 return;
             }
         }
+        onSequenceFinished.run();                     // plus rien à afficher : la suite peut commencer
     }
 
     /** @return true si l'écran a été affiché, false s'il n'y a rien à afficher pour cette série */

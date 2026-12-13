@@ -82,7 +82,7 @@ public class Main {
                 ContentModule contents = ContentModule.create(bus, config, DATA_DIR);   // module B
         List<AdminTab> tabs = List.of(new GeneralTab(i18n), new AppearanceTab(i18n),
                 new AudioTab(player, i18n), new WeatherTab(i18n), new BackupTab(transfer, i18n),
-                contents.adminTab());
+                                contents.adminTab(), contents.slidesTab());
 
         // 4. La fenêtre principale et l'accès admin
         MainWindow window = new MainWindow();

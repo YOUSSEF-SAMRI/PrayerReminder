@@ -1,15 +1,19 @@
 package com.tawkit.b;
-import com.tawkit.b.ui.ArabicFonts;
+
 import com.tawkit.b.adhkar.AdhkarController;
 import com.tawkit.b.admin.ContentsTab;
+import com.tawkit.b.admin.SlidesTab;
 import com.tawkit.b.model.ContentItem;
 import com.tawkit.b.model.ContentType;
 import com.tawkit.b.rotation.ContentCoordinator;
 import com.tawkit.b.rotation.ContentRotator;
 import com.tawkit.b.rotation.PrayerContextTracker;
+import com.tawkit.b.slides.SlideLibrary;
+import com.tawkit.b.slides.SlideShowController;
 import com.tawkit.b.storage.ContentFileStore;
 import com.tawkit.b.storage.ContentManager;
 import com.tawkit.b.storage.DefaultContents;
+import com.tawkit.b.ui.ArabicFonts;
 import com.tawkit.b.ui.TextBanner;
 import com.tawkit.core.AdminTab;
 import com.tawkit.core.ConfigService;
@@ -27,7 +31,7 @@ import java.time.Duration;
 import java.util.Objects;
 import java.util.Optional;
 
-/** Point d'entrée du module B : contenus religieux, bandeau, adhkar et onglet admin. */
+/** Point d'entrée du module B : contenus religieux, bandeau, adhkar, slides et onglets admin. */
 public final class ContentModule {
 
     private static final Duration MAX_DUA_WINDOW = Duration.ofMinutes(30);
@@ -36,6 +40,7 @@ public final class ContentModule {
     private final EventBus bus;
     private final ConfigService config;
     private final ContentManager manager;
+    private final SlideLibrary slideLibrary;
     private final TextBanner banner = new TextBanner();
     private final ContentCoordinator coordinator;
     private final Timer timer;
@@ -44,6 +49,7 @@ public final class ContentModule {
         this.bus = bus;
         this.config = config;
         this.manager = new ContentManager(new ContentFileStore(dataDir.resolve("contents.json")));
+        this.slideLibrary = new SlideLibrary(dataDir.resolve("slides"));
         loadContents();
 
         PrayerContextTracker tracker = new PrayerContextTracker(
@@ -56,7 +62,7 @@ public final class ContentModule {
         this.timer.setRepeats(false);
     }
 
-    /** Étape 1 : crée le module, sans fenêtre. Permet d'obtenir l'onglet admin avant l'ouverture de la fenêtre. */
+    /** Étape 1 : crée le module, sans fenêtre. Permet d'obtenir les onglets admin avant l'ouverture de la fenêtre. */
     public static ContentModule create(EventBus bus, ConfigService config, Path dataDir) {
         Objects.requireNonNull(bus, "bus obligatoire");
         Objects.requireNonNull(config, "config obligatoire");
@@ -64,16 +70,23 @@ public final class ContentModule {
         return new ContentModule(bus, config, dataDir);
     }
 
-    /** Étape 2 (thread Swing) : pose le bandeau et les adhkar dans la fenêtre, puis démarre la rotation. */
+    /** Étape 2 (thread Swing) : pose le bandeau, les adhkar et les slides dans la fenêtre, puis démarre. */
     public void attach(MainWindow window) {
         JPanel zone = window.getBannerZone();
         zone.removeAll();                          // enlève l'étiquette provisoire
         zone.setLayout(new BorderLayout());
         zone.add(banner, BorderLayout.CENTER);
+
         banner.setBaseFont(ArabicFonts.forConfig(config));
         config.addListener("b.font", (key, value) ->            // changement de police sans redémarrage
                 SwingUtilities.invokeLater(() -> banner.setBaseFont(ArabicFonts.forConfig(config))));
-        new AdhkarController(bus, config, manager.getRepository(), window.getOverlayZone()).start();
+
+        AdhkarController adhkar = new AdhkarController(bus, config, manager.getRepository(), window.getOverlayZone());
+        SlideShowController slides = new SlideShowController(bus, config, slideLibrary, window.getOverlayZone());
+        adhkar.setOnSequenceFinished(slides::begin);   // les slides suivent les adhkar, jusqu'à la prière suivante
+        slides.start();
+        adhkar.start();
+
         coordinator.start();
         showNext();
     }
@@ -88,6 +101,11 @@ public final class ContentModule {
     /** L'onglet « Contenus » de la fenêtre admin. */
     public AdminTab adminTab() {
         return new ContentsTab(manager);
+    }
+
+    /** L'onglet « Slides » de la fenêtre admin. */
+    public AdminTab slidesTab() {
+        return new SlidesTab(slideLibrary);
     }
 
     public ContentManager getManager() {
