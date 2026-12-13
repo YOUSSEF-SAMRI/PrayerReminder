@@ -192,7 +192,12 @@ public class ContentsTab implements AdminTab {
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
         actions.add(addButton);
         actions.add(updateButton);
-        actions.add(deleteButton);
+        
+                actions.add(new ContentsTransferBar(root, model::snapshot, imported -> {
+            model.load(imported);                    // brouillon seulement : rien n'est appliqué avant « Enregistrer »
+            filterBox.setSelectedIndex(0);
+            refreshList(null);
+        }));
 
         preview.setForeground(Color.WHITE);
         JPanel previewPanel = new JPanel(new BorderLayout());
