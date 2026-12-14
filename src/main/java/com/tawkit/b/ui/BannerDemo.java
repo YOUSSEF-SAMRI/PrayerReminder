@@ -7,6 +7,9 @@ import com.tawkit.core.EventType;
 import com.tawkit.core.MainWindow;
 import com.tawkit.core.PropertiesConfigService;
 import com.tawkit.core.SimpleEventBus;
+import com.tawkit.b.model.ContentContext;
+import com.tawkit.b.model.ContentItem;
+import com.tawkit.b.model.ContentType;
 
 import javax.imageio.ImageIO;
 import javax.swing.JButton;
@@ -32,12 +35,17 @@ public class BannerDemo {
         config.set("b.adhkar.minutes", "1");                            // 1 minute chacune
         config.set("b.adhkar.morning.minutes", "1");
         config.set("b.adhkar.evening.minutes", "1");
-        config.set("b.slides.sec", "3");                                // une slide toutes les 3 secondes
+        config.set("b.slides.sec", "3");
+        config.set("b.marquee.speed", "120");                           // messages défilants plus rapides                                // une slide toutes les 3 secondes
         EventBus bus = new SimpleEventBus();
 
         SwingUtilities.invokeLater(() -> {
             MainWindow window = new MainWindow();
-            ContentModule.install(window, bus, config, dir);
+                        ContentModule module = ContentModule.install(window, bus, config, dir);
+            module.getManager().getRepository().add(new ContentItem(ContentType.ANNOUNCEMENT,
+                    "نص تجريبي لإعلان يعرض على المصلين بعد الصلاة", null, ContentContext.ANY, null));
+            module.getManager().getRepository().add(new ContentItem(ContentType.ANNOUNCEMENT,
+                    "Annonce d'essai : réunion des bénévoles après la prière", null, ContentContext.ANY, null));
 
             JPanel zone = window.getTableZone();
             zone.removeAll();

@@ -1,5 +1,5 @@
 package com.tawkit.b.admin;
-
+import com.tawkit.b.ui.MarqueeBanner;
 import com.tawkit.b.adhkar.AdhkarSchedule;
 import com.tawkit.b.model.ContentContext;
 import com.tawkit.b.model.ContentItem;
@@ -79,7 +79,8 @@ public class ContentsTab implements AdminTab {
     private final JCheckBox eveningEnabled = new JCheckBox("Activer les adhkar du soir", true);
     private final JComboBox<String> fontBox = new JComboBox<>();
     private boolean fontsLoaded;
-
+        private final JSpinner marqueeSpeed = spinner(MarqueeBanner.DEFAULT_SPEED, 10, 500);
+    private final JCheckBox marqueeEnabled = new JCheckBox("Afficher les messages défilants (annonces)", true);
     public ContentsTab(ContentManager manager) {
         this.manager = Objects.requireNonNull(manager, "manager obligatoire");
         build();
@@ -117,6 +118,9 @@ public class ContentsTab implements AdminTab {
         }
         fontBox.setSelectedItem(config.get(ArabicFonts.KEY, ArabicFonts.BUNDLED_NAME));
         preview.setBaseFont(ArabicFonts.forConfig(config));
+        
+        marqueeSpeed.setValue(clamp(config.getInt(MarqueeBanner.SPEED_KEY, MarqueeBanner.DEFAULT_SPEED), 10, 500));
+        marqueeEnabled.setSelected(AdhkarSchedule.isEnabled(config, MarqueeBanner.ENABLED_KEY));
     }
 
     /** Appelée seulement quand l'admin clique sur « Enregistrer » : c'est ici que les contenus sont appliqués. */
@@ -132,13 +136,15 @@ public class ContentsTab implements AdminTab {
         values.put(AdhkarSchedule.MORNING_ENABLED_KEY, String.valueOf(morningEnabled.isSelected()));
         values.put(AdhkarSchedule.EVENING_ENABLED_KEY, String.valueOf(eveningEnabled.isSelected()));
         values.put(ArabicFonts.KEY, String.valueOf(fontBox.getSelectedItem()));
+        values.put(MarqueeBanner.SPEED_KEY, String.valueOf(intOf(marqueeSpeed)));
+        values.put(MarqueeBanner.ENABLED_KEY, String.valueOf(marqueeEnabled.isSelected()));
         return values;
     }
 
     @Override
     public String validate() {
         try {
-            for (JSpinner spinner : new JSpinner[] {ayahSec, hadithSec, afterPrayerMinutes, morningMinutes, eveningMinutes}) {
+            for (JSpinner spinner : new JSpinner[] {ayahSec, hadithSec, afterPrayerMinutes, morningMinutes, eveningMinutes, marqueeSpeed}) {
                 spinner.commitEdit();
             }
         } catch (ParseException e) {
@@ -222,6 +228,8 @@ public class ContentsTab implements AdminTab {
         row(settings, 5, "", morningEnabled);
         row(settings, 6, "", eveningEnabled);
         row(settings, 7, "Police du texte arabe", fontBox);
+        row(settings, 8, "Vitesse des messages défilants (pixels par seconde)", marqueeSpeed);
+        row(settings, 9, "", marqueeEnabled);
 
         root.add(left, BorderLayout.WEST);
         root.add(center, BorderLayout.CENTER);

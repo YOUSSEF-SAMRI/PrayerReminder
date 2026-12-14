@@ -1,6 +1,7 @@
 package com.tawkit.b;
 
 import com.tawkit.b.adhkar.AdhkarController;
+import com.tawkit.b.adhkar.AdhkarSchedule;
 import com.tawkit.b.admin.ContentsTab;
 import com.tawkit.b.admin.SlidesTab;
 import com.tawkit.b.model.ContentItem;
@@ -14,6 +15,7 @@ import com.tawkit.b.storage.ContentFileStore;
 import com.tawkit.b.storage.ContentManager;
 import com.tawkit.b.storage.DefaultContents;
 import com.tawkit.b.ui.ArabicFonts;
+import com.tawkit.b.ui.MarqueeBanner;
 import com.tawkit.b.ui.TextBanner;
 import com.tawkit.core.AdminTab;
 import com.tawkit.core.ConfigService;
@@ -24,14 +26,17 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-/** Point d'entrée du module B : contenus religieux, bandeau, adhkar, slides et onglets admin. */
+/** Point d'entrée du module B : contenus religieux, bandeau, messages défilants, adhkar, slides et onglets admin. */
 public final class ContentModule {
 
     private static final Duration MAX_DUA_WINDOW = Duration.ofMinutes(30);
@@ -42,6 +47,7 @@ public final class ContentModule {
     private final ContentManager manager;
     private final SlideLibrary slideLibrary;
     private final TextBanner banner = new TextBanner();
+    private final MarqueeBanner ticker;
     private final ContentCoordinator coordinator;
     private final Timer timer;
 
@@ -51,6 +57,9 @@ public final class ContentModule {
         this.manager = new ContentManager(new ContentFileStore(dataDir.resolve("contents.json")));
         this.slideLibrary = new SlideLibrary(dataDir.resolve("slides"));
         loadContents();
+        this.ticker = new MarqueeBanner(this::announcementTexts,
+                () -> config.getInt(MarqueeBanner.SPEED_KEY, MarqueeBanner.DEFAULT_SPEED));
+        this.ticker.setPreferredSize(new Dimension(0, 44));
 
         PrayerContextTracker tracker = new PrayerContextTracker(
                 Clock.systemDefaultZone(), afterAdhanDuration(config), MAX_DUA_WINDOW);
@@ -76,10 +85,15 @@ public final class ContentModule {
         zone.removeAll();                          // enlève l'étiquette provisoire
         zone.setLayout(new BorderLayout());
         zone.add(banner, BorderLayout.CENTER);
+        zone.add(ticker, BorderLayout.SOUTH);      // messages défilants : visibles seulement s'il y en a
 
         banner.setBaseFont(ArabicFonts.forConfig(config));
+        ticker.setBaseFont(ArabicFonts.forConfig(config));
         config.addListener("b.font", (key, value) ->            // changement de police sans redémarrage
-                SwingUtilities.invokeLater(() -> banner.setBaseFont(ArabicFonts.forConfig(config))));
+                SwingUtilities.invokeLater(() -> {
+                    banner.setBaseFont(ArabicFonts.forConfig(config));
+                    ticker.setBaseFont(ArabicFonts.forConfig(config));
+                }));
 
         AdhkarController adhkar = new AdhkarController(bus, config, manager.getRepository(), window.getOverlayZone());
         SlideShowController slides = new SlideShowController(bus, config, slideLibrary, window.getOverlayZone());
@@ -89,6 +103,7 @@ public final class ContentModule {
 
         coordinator.start();
         showNext();
+        ticker.start();
     }
 
     /** Raccourci : create + attach (utilisé par la démo). */
@@ -110,6 +125,18 @@ public final class ContentModule {
 
     public ContentManager getManager() {
         return manager;
+    }
+
+    /** Textes des annonces actives, dans l'ordre de la liste. Vide si les messages défilants sont désactivés. */
+    private List<String> announcementTexts() {
+        if (!AdhkarSchedule.isEnabled(config, MarqueeBanner.ENABLED_KEY)) {
+            return List.of();
+        }
+        List<String> texts = new ArrayList<>();
+        for (ContentItem item : manager.getRepository().findActiveByType(ContentType.ANNOUNCEMENT)) {
+            texts.add(item.getText());
+        }
+        return texts;
     }
 
     private void loadContents() {

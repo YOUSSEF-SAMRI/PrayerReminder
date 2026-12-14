@@ -24,7 +24,9 @@ Matériel : l'application lancée sur la machine cible (TV ou mini-PC), avec un 
 - [ ] Importer un fichier invalide : message d'erreur, rien n'est modifié.
 - [ ] « Vérifier les textes » : aucune erreur affichée.
 - [ ] Redémarrer l'application : tous les réglages et contenus sont conservés.
-
+- [ ] Ajouter une annonce (type ANNOUNCEMENT) : une bande défile sous le bandeau, sans saccade. Désactiver toutes les annonces : la bande disparaît.
+- [ ] Une annonce en arabe défile de la gauche vers la droite, une annonce en français de la droite vers la gauche.
+- [ ] Changer la vitesse des messages défilants (onglet Contenus) : appliquée au message suivant. Laisser tourner une heure : aucun à-coup.
 ## Robustesse
 - [ ] Couper le courant (ou fermer brutalement) pendant un enregistrement : au redémarrage, `contents.json` est intact (ou revient à la sauvegarde `.bak`).
 - [ ] Remplacer `contents.json` par un fichier cassé : l'application démarre quand même avec la dernière sauvegarde.
