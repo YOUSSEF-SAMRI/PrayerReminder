@@ -25,8 +25,13 @@
             <version>1.9.5.4</version>
         </dependency>
 
-        <!-- Lecture du JSON d'Open-Meteo (tâche C9). -->
-    
+        <!-- Lecture du JSON : météo Open-Meteo (tâche C9) et contenus religieux (tâche B1). -->
+        <dependency>
+            <groupId>com.google.code.gson</groupId>
+            <artifactId>gson</artifactId>
+            <version>2.10.1</version>
+        </dependency>
+
         <!--Youssef zad had leaiba-->
         <dependency>
             <groupId>com.batoulapps.adhan</groupId>
@@ -39,11 +44,6 @@
             <artifactId>junit-jupiter</artifactId>
             <version>${junit.version}</version>
             <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>com.google.code.gson</groupId>
-            <artifactId>gson</artifactId>
-            <version>2.10.1</version>
         </dependency>
     </dependencies>
 

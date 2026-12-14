@@ -79,8 +79,10 @@ public class Main {
 
         // 3. Les onglets admin : un par module. Youssef et Meriem ajouteront le leur ici,
         //    avec leurs textes dans les trois fichiers i18n/messages_*.properties.
+                ContentModule contents = ContentModule.create(bus, config, DATA_DIR);   // module B
         List<AdminTab> tabs = List.of(new GeneralTab(i18n), new AppearanceTab(i18n),
-                new AudioTab(player, i18n), new WeatherTab(i18n), new BackupTab(transfer, i18n));
+                new AudioTab(player, i18n), new WeatherTab(i18n), new BackupTab(transfer, i18n),
+                                contents.adminTab(), contents.slidesTab());
 
         // 4. La fenêtre principale et l'accès admin
         MainWindow window = new MainWindow();
@@ -107,7 +109,7 @@ public class Main {
                 message -> System.err.println(message));
         headerZone.add(new WeatherPanel(weather, i18n), BorderLayout.SOUTH);
         // 6 bis. Le bandeau de contenus religieux (module B)
-        ContentModule.install(window, bus, config, DATA_DIR);
+        contents.attach(window);
         // 7. Le thème et le fond d'écran (C7) : peignent toute la fenêtre, et la repeignent
         //    quand c.theme ou c.background.image change. Doit venir après les étapes qui
         //    remplissent les zones, pour les peindre aussi.
