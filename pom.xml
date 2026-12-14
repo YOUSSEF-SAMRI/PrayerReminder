@@ -32,6 +32,13 @@
             <version>2.10.1</version>
         </dependency>
 
+        <!--Youssef zad had leaiba-->
+        <dependency>
+            <groupId>com.batoulapps.adhan</groupId>
+            <artifactId>adhan</artifactId>
+            <version>1.2.1</version>
+        </dependency>
+
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
