@@ -36,6 +36,8 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
+import com.tawkit.a.AModule;
+import com.tawkit.a.ui.HorairesTab;
 
 /**
  * Point d'entrée de l'application Tawkit.
@@ -82,7 +84,8 @@ public class Main {
                 ContentModule contents = ContentModule.create(bus, config, DATA_DIR);   // module B
         List<AdminTab> tabs = List.of(new GeneralTab(i18n), new AppearanceTab(i18n),
                 new AudioTab(player, i18n), new WeatherTab(i18n), new BackupTab(transfer, i18n),
-                                contents.adminTab(), contents.slidesTab());
+                                contents.adminTab(), contents.slidesTab(),
+                                new HorairesTab(i18n));
 
         // 4. La fenêtre principale et l'accès admin
         MainWindow window = new MainWindow();
@@ -110,6 +113,17 @@ public class Main {
         headerZone.add(new WeatherPanel(weather, i18n), BorderLayout.SOUTH);
         // 6 bis. Le bandeau de contenus religieux (module B)
         contents.attach(window);
+                // 6 ter. Le module A (Youssef) : horaires, compte à rebours, iqama, écran noir, planificateur.
+        //        Ces valeurs par défaut ne sont jamais écrites dans config.properties :
+        //        l'onglet « Horaires » (F10) les remplace.
+        config.setDefault("a.mode", "manual");
+        config.setDefault("a.time.FAJR", "05:30");      // horaires provisoires, à remplacer
+        config.setDefault("a.time.SHURUQ", "07:00");
+        config.setDefault("a.time.DHUHR", "13:00");
+        config.setDefault("a.time.ASR", "16:00");
+        config.setDefault("a.time.MAGHRIB", "18:30");
+        config.setDefault("a.time.ISHA", "20:00");
+        AModule.install(window, i18n, config, bus, () -> config.getInt("c.clock.offsetMin", 0));
         // 7. Le thème et le fond d'écran (C7) : peignent toute la fenêtre, et la repeignent
         //    quand c.theme ou c.background.image change. Doit venir après les étapes qui
         //    remplissent les zones, pour les peindre aussi.
