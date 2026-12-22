@@ -3,13 +3,8 @@ package com.tawkit.a;
 import com.tawkit.a.config.AConfig;
 import com.tawkit.a.model.PhaseState;
 import com.tawkit.a.model.Prayer;
-import com.tawkit.a.provider.AdhanLibCalculator;
-import com.tawkit.a.provider.AdjustedTimesProvider;
-import com.tawkit.a.provider.AutoTimesProvider;
-import com.tawkit.a.provider.FridayTimesProvider;
-import com.tawkit.a.provider.ManualTimesProvider;
+import com.tawkit.a.provider.PrayerTimesFactory;
 import com.tawkit.a.provider.PrayerTimesProvider;
-import com.tawkit.a.provider.SwitchingTimesProvider;
 import com.tawkit.a.service.CountdownController;
 import com.tawkit.a.service.EventEngine;
 import com.tawkit.a.service.NextPrayerResolver;
@@ -21,6 +16,7 @@ import com.tawkit.a.ui.CountdownPanel;
 import com.tawkit.a.ui.IqamaOverlay;
 import com.tawkit.a.ui.PrayerTablePanel;
 import com.tawkit.core.AppClock;
+import com.tawkit.core.ConfigService;
 import com.tawkit.core.EventBus;
 import com.tawkit.core.I18n;
 import com.tawkit.core.MainWindow;
@@ -30,15 +26,18 @@ import java.time.ZonedDateTime;
 import java.util.function.Function;
 import java.util.function.IntSupplier;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
 /**
  * Point d'entrée du module A : une seule ligne dans Main.java. Il construit tout
- * (horaires, horloge, planificateur, écrans) et le démarre.
+ * (horaires, horloge, planificateur, écrans), le démarre, et se recharge tout seul
+ * quand une clé {@code a.*} de la configuration change.
  */
 public final class AModule {
 
     private static final int TICK_MS = 250;
+    private static final int RELOAD_DELAY_MS = 200;
 
     private final I18n i18n;
     private final PrayerTimesProvider provider;
@@ -51,6 +50,7 @@ public final class AModule {
     private final BlackoutOverlay blackout;
     private final EventEngine engine;
     private final PrayerScheduler scheduler;
+    private final Timer reloadTimer;
 
     private LocalDate shownDate;
     private Prayer shownNext;
@@ -58,14 +58,7 @@ public final class AModule {
     private AModule(MainWindow window, I18n i18n, Function<String, String> config,
                     EventBus bus, IntSupplier clockOffsetMinutes) {
         this.i18n = i18n;
-
-        // Horaires : manuels ou calculés (a.mode), corrigés (a.adjust / a.fixed),
-        // puis la prière du vendredi (JUMUA) le vendredi
-        PrayerTimesProvider manual = new ManualTimesProvider(config);
-        PrayerTimesProvider auto = new AutoTimesProvider(new AdhanLibCalculator(), config, AppClock.ZONE);
-        PrayerTimesProvider base = new AdjustedTimesProvider(
-                new SwitchingTimesProvider(config, manual, auto), config);
-        this.provider = new FridayTimesProvider(base, config);
+        this.provider = PrayerTimesFactory.create(config);
 
         this.clock = new PrayerClock(AppClock.system(), clockOffsetMinutes);
         this.table = new PrayerTablePanel(key -> i18n.t(key));
@@ -85,17 +78,20 @@ public final class AModule {
                 prayer -> AConfig.iqamaMessage(prayer, config));
         this.blackout = new BlackoutOverlay(window.getOverlayZone(),
                 state -> scheduler.endBlackoutNow(state.prayer(), state.end()));
+
+        this.reloadTimer = new Timer(RELOAD_DELAY_MS, e -> reload());
+        this.reloadTimer.setRepeats(false);
     }
 
     /**
      * À appeler une fois, dans le thread Swing, après la création de la fenêtre.
      *
-     * @param config             lit une clé de configuration (null ou "" si absente)
      * @param clockOffsetMinutes décalage d'horloge réglé par l'admin, en minutes
      */
-    public static AModule install(MainWindow window, I18n i18n, Function<String, String> config,
+    public static AModule install(MainWindow window, I18n i18n, ConfigService config,
                                   EventBus bus, IntSupplier clockOffsetMinutes) {
-        AModule module = new AModule(window, i18n, config, bus, clockOffsetMinutes);
+        Function<String, String> reader = key -> config.get(key, "");
+        AModule module = new AModule(window, i18n, reader, bus, clockOffsetMinutes);
 
         JPanel zone = window.getTableZone();
         zone.removeAll();
@@ -111,6 +107,9 @@ public final class AModule {
             module.tick();
         });
 
+        // Un réglage du module A a changé (admin, import, réinitialisation) : on recharge
+        config.addListener("a.", (key, value) -> module.requestReload());
+
         module.tick();
         new Timer(TICK_MS, e -> module.tick()).start();
         module.scheduler.start();
@@ -118,8 +117,8 @@ public final class AModule {
     }
 
     /**
-     * À appeler (thread Swing) quand un réglage du module A change : horaires, mode,
-     * ajustements, délais. Le planning et le compte à rebours sont recalculés tout de suite.
+     * Recalcule le planning et le compte à rebours avec les réglages actuels. Thread Swing.
+     * Appelé automatiquement après un changement de clé {@code a.*}.
      */
     public void reload() {
         engine.invalidate();
@@ -127,6 +126,11 @@ public final class AModule {
         shownDate = null;                // force la mise à jour du tableau
         shownNext = null;
         tick();
+    }
+
+    /** Peut être appelé depuis n'importe quel thread ; regroupe les changements rapprochés. */
+    private void requestReload() {
+        SwingUtilities.invokeLater(reloadTimer::restart);
     }
 
     /** Arrête le planificateur (fermeture de l'application). */
