@@ -3,9 +3,13 @@ package com.tawkit.a;
 import com.tawkit.a.config.AConfig;
 import com.tawkit.a.model.PhaseState;
 import com.tawkit.a.model.Prayer;
+import com.tawkit.a.provider.AdhanLibCalculator;
+import com.tawkit.a.provider.AdjustedTimesProvider;
+import com.tawkit.a.provider.AutoTimesProvider;
 import com.tawkit.a.provider.FridayTimesProvider;
 import com.tawkit.a.provider.ManualTimesProvider;
 import com.tawkit.a.provider.PrayerTimesProvider;
+import com.tawkit.a.provider.SwitchingTimesProvider;
 import com.tawkit.a.service.CountdownController;
 import com.tawkit.a.service.EventEngine;
 import com.tawkit.a.service.NextPrayerResolver;
@@ -28,10 +32,6 @@ import java.util.function.IntSupplier;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 
-import com.tawkit.a.provider.AdhanLibCalculator;
-import com.tawkit.a.provider.AutoTimesProvider;
-import com.tawkit.a.provider.SwitchingTimesProvider;
-
 /**
  * Point d'entrée du module A : une seule ligne dans Main.java. Il construit tout
  * (horaires, horloge, planificateur, écrans) et le démarre.
@@ -49,6 +49,7 @@ public final class AModule {
     private final PhaseResolver phases;
     private final IqamaOverlay iqama;
     private final BlackoutOverlay blackout;
+    private final EventEngine engine;
     private final PrayerScheduler scheduler;
 
     private LocalDate shownDate;
@@ -57,10 +58,15 @@ public final class AModule {
     private AModule(MainWindow window, I18n i18n, Function<String, String> config,
                     EventBus bus, IntSupplier clockOffsetMinutes) {
         this.i18n = i18n;
-        // Horaires : saisis à la main ou calculés (a.mode), puis la prière du vendredi
+
+        // Horaires : manuels ou calculés (a.mode), corrigés (a.adjust / a.fixed),
+        // puis la prière du vendredi (JUMUA) le vendredi
         PrayerTimesProvider manual = new ManualTimesProvider(config);
         PrayerTimesProvider auto = new AutoTimesProvider(new AdhanLibCalculator(), config, AppClock.ZONE);
-        this.provider = new FridayTimesProvider(new SwitchingTimesProvider(config, manual, auto), config);
+        PrayerTimesProvider base = new AdjustedTimesProvider(
+                new SwitchingTimesProvider(config, manual, auto), config);
+        this.provider = new FridayTimesProvider(base, config);
+
         this.clock = new PrayerClock(AppClock.system(), clockOffsetMinutes);
         this.table = new PrayerTablePanel(key -> i18n.t(key));
         this.controller = new CountdownController(new NextPrayerResolver(provider));
@@ -69,7 +75,7 @@ public final class AModule {
                 () -> AConfig.iqamaMessageSeconds(config),
                 () -> AConfig.blackoutMinutes(config));
 
-        EventEngine engine = new EventEngine(provider,
+        this.engine = new EventEngine(provider,
                 () -> AConfig.beforeMinutes(config),
                 p -> AConfig.iqamaDelay(p, config),
                 () -> AConfig.afterIqamaSeconds(config));
@@ -109,6 +115,18 @@ public final class AModule {
         new Timer(TICK_MS, e -> module.tick()).start();
         module.scheduler.start();
         return module;
+    }
+
+    /**
+     * À appeler (thread Swing) quand un réglage du module A change : horaires, mode,
+     * ajustements, délais. Le planning et le compte à rebours sont recalculés tout de suite.
+     */
+    public void reload() {
+        engine.invalidate();
+        controller.invalidate();
+        shownDate = null;                // force la mise à jour du tableau
+        shownNext = null;
+        tick();
     }
 
     /** Arrête le planificateur (fermeture de l'application). */
