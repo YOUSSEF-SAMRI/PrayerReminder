@@ -29,6 +29,7 @@ import com.tawkit.core.WeatherPanel;
 import com.tawkit.core.WeatherService;
 import com.tawkit.core.WeatherTab;
 
+
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
@@ -84,7 +85,7 @@ public class Main {
                 ContentModule contents = ContentModule.create(bus, config, DATA_DIR);   // module B
         List<AdminTab> tabs = List.of(new GeneralTab(i18n), new AppearanceTab(i18n),
                 new AudioTab(player, i18n), new WeatherTab(i18n), new BackupTab(transfer, i18n),
-                                contents.adminTab(), contents.slidesTab(),
+                                contents.adminTab(i18n), contents.slidesTab(i18n),
                                 new HorairesTab(i18n));
 
         // 4. La fenêtre principale et l'accès admin

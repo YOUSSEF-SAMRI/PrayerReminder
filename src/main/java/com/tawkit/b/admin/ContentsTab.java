@@ -8,6 +8,7 @@ import com.tawkit.b.storage.ContentManager;
 import com.tawkit.b.ui.ArabicFonts;
 import com.tawkit.b.ui.TextBanner;
 import com.tawkit.core.AdminTab;
+import com.tawkit.core.I18n;
 import com.tawkit.core.ConfigService;
 
 import javax.swing.BorderFactory;
@@ -43,6 +44,8 @@ import java.util.Objects;
 
 /** Onglet admin « Contenus » : liste filtrable, édition, ordre, activation, aperçu et réglages du module B. */
 public class ContentsTab implements AdminTab {
+
+    private final I18n i18n;
 
     private static final String KEY_AYAH_SEC = "b.rotate.AYAH.sec";
     private static final String KEY_HADITH_SEC = "b.rotate.HADITH.sec";
@@ -81,14 +84,15 @@ public class ContentsTab implements AdminTab {
     private boolean fontsLoaded;
         private final JSpinner marqueeSpeed = spinner(MarqueeBanner.DEFAULT_SPEED, 10, 500);
     private final JCheckBox marqueeEnabled = new JCheckBox("Afficher les messages défilants (annonces)", true);
-    public ContentsTab(ContentManager manager) {
+    public ContentsTab(ContentManager manager, I18n i18n) {
+        this.i18n = i18n;
         this.manager = Objects.requireNonNull(manager, "manager obligatoire");
         build();
     }
 
     @Override
     public String getTitle() {
-        return "Contenus";
+        return i18n.t("b.contents.title");
     }
 
     @Override

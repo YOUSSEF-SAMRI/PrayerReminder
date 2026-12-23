@@ -5,6 +5,7 @@ import com.tawkit.b.slides.SlideImages;
 import com.tawkit.b.slides.SlideLibrary;
 import com.tawkit.b.slides.SlideShowController;
 import com.tawkit.core.AdminTab;
+import com.tawkit.core.I18n;
 import com.tawkit.core.ConfigService;
 
 import javax.swing.BorderFactory;
@@ -39,6 +40,8 @@ import java.util.Optional;
 /** Onglet admin « Slides » : images à afficher après les adhkar. Les ajouts et suppressions sont immédiats. */
 public class SlidesTab implements AdminTab {
 
+    private final I18n i18n;
+
     private static final String TITLE = "Slides";
     private static final int PREVIEW_WIDTH = 360;
     private static final int PREVIEW_HEIGHT = 220;
@@ -53,14 +56,15 @@ public class SlidesTab implements AdminTab {
     private final JSpinner seconds = new JSpinner(new SpinnerNumberModel(10, 1, 600, 1));
     private final JCheckBox enabled = new JCheckBox("Afficher les slides après les adhkar, jusqu'à la prière suivante", true);
 
-    public SlidesTab(SlideLibrary library) {
+    public SlidesTab(SlideLibrary library, I18n i18n) {
+        this.i18n = i18n;
         this.library = Objects.requireNonNull(library, "library obligatoire");
         build();
     }
 
     @Override
     public String getTitle() {
-        return TITLE;
+        return i18n.t("b.slides.title");
     }
 
     @Override

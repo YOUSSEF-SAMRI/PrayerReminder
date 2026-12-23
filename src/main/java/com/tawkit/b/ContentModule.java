@@ -20,6 +20,7 @@ import com.tawkit.b.ui.TextBanner;
 import com.tawkit.core.AdminTab;
 import com.tawkit.core.ConfigService;
 import com.tawkit.core.EventBus;
+import com.tawkit.core.I18n;
 import com.tawkit.core.MainWindow;
 
 import javax.swing.JPanel;
@@ -114,13 +115,13 @@ public final class ContentModule {
     }
 
     /** L'onglet « Contenus » de la fenêtre admin. */
-    public AdminTab adminTab() {
-        return new ContentsTab(manager);
+    public AdminTab adminTab(I18n i18n) {
+        return new ContentsTab(manager, i18n);
     }
 
     /** L'onglet « Slides » de la fenêtre admin. */
-    public AdminTab slidesTab() {
-        return new SlidesTab(slideLibrary);
+    public AdminTab slidesTab(I18n i18n) {
+        return new SlidesTab(slideLibrary, i18n);
     }
 
     public ContentManager getManager() {
