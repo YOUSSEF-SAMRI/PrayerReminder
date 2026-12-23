@@ -1,7 +1,7 @@
 package com.tawkit.a.ui;
 
 import java.awt.Font;
-import java.awt.GridLayout;
+import java.awt.BorderLayout;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
@@ -14,11 +14,11 @@ public class CountdownPanel extends JPanel {
 
     public CountdownPanel() {
         setOpaque(false);
-        setLayout(new GridLayout(2, 1));
-        title.setFont(title.getFont().deriveFont(Font.PLAIN, 32f));
-        time.setFont(time.getFont().deriveFont(Font.BOLD, 72f));
-        add(title);
-        add(time);
+        setLayout(new BorderLayout());
+        title.setFont(title.getFont().deriveFont(Font.PLAIN, 28f));
+        time.setFont(time.getFont().deriveFont(Font.BOLD, 64f));
+        add(title, BorderLayout.NORTH);
+        add(time, BorderLayout.CENTER);
     }
 
     public void update(String titleText, String countdownText) {

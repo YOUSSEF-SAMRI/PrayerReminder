@@ -68,6 +68,7 @@ public class ThemeService {
     static void paint(Component component, Theme theme, boolean imageActive) {
         if (component instanceof JPanel panel) {
             panel.setBackground(theme.background());
+            panel.setForeground(theme.foreground());   // hérité par le bandeau arabe et les messages défilants
             if (!(panel instanceof BackgroundPanel)) {
                 panel.setOpaque(!imageActive);   // transparent : l'image de fond se voit
             }

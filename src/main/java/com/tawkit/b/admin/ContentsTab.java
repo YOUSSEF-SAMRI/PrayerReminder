@@ -198,6 +198,7 @@ public class ContentsTab implements AdminTab {
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
         actions.add(addButton);
         actions.add(updateButton);
+        actions.add(deleteButton);
         
                 actions.add(new ContentsTransferBar(root, model::snapshot, imported -> {
             model.load(imported);                    // brouillon seulement : rien n'est appliqué avant « Enregistrer »
@@ -231,9 +232,16 @@ public class ContentsTab implements AdminTab {
         row(settings, 8, "Vitesse des messages défilants (pixels par seconde)", marqueeSpeed);
         row(settings, 9, "", marqueeEnabled);
 
-        root.add(left, BorderLayout.WEST);
-        root.add(center, BorderLayout.CENTER);
-        root.add(settings, BorderLayout.SOUTH);
+        // Deux sous-onglets : sinon les réglages cachent la liste sur un petit écran.
+        JPanel contents = new JPanel(new BorderLayout(8, 8));
+        contents.add(left, BorderLayout.WEST);
+        contents.add(center, BorderLayout.CENTER);
+        JPanel settingsPage = new JPanel(new BorderLayout());
+        settingsPage.add(settings, BorderLayout.NORTH);
+        javax.swing.JTabbedPane pages = new javax.swing.JTabbedPane();
+        pages.addTab("Textes", contents);
+        pages.addTab("Réglages", new JScrollPane(settingsPage));
+        root.add(pages, BorderLayout.CENTER);
 
         addButton.addActionListener(e -> onAdd());
         updateButton.addActionListener(e -> onUpdate());
