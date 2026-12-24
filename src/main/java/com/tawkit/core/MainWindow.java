@@ -33,7 +33,7 @@ import java.awt.image.BufferedImage;
 public class MainWindow extends JFrame {
 
     /** Hauteur de la zone d'en-tête, en pixels (nom, grande horloge, dates et météo sur 7 jours). */
-    private static final int HEADER_HEIGHT = 260;
+    private static final int HEADER_HEIGHT = 320;
     /** Hauteur de la zone du bandeau de texte, en pixels. */
     private static final int BANNER_HEIGHT = 120;
 
