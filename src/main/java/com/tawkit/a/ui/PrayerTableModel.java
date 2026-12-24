@@ -22,7 +22,7 @@ public final class PrayerTableModel {
     public static List<PrayerRow> build(DayTimes day, Prayer next,
                                         Function<String, String> translate) {
         List<PrayerRow> rows = new ArrayList<>();
-        for (Prayer p : day.prayers()) {                 // le vendredi : JUMUA à la place de DHUHR
+        for (Prayer p : Prayer.dailyPrayers()) {
             LocalTime t = day.get(p);
             String time = (t == null) ? "--:--" : t.format(TIME);
             rows.add(new PrayerRow(p, translate.apply(p.i18nKey()), time, p == next));
