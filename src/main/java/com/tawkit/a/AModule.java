@@ -28,7 +28,9 @@ import java.util.function.IntSupplier;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
-
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 /**
  * Point d'entrée du module A : une seule ligne dans Main.java. Il construit tout
  * (horaires, horloge, planificateur, écrans), le démarre, et se recharge tout seul
@@ -93,11 +95,22 @@ public final class AModule {
         Function<String, String> reader = key -> config.get(key, "");
         AModule module = new AModule(window, i18n, reader, bus, clockOffsetMinutes);
 
-        JPanel zone = window.getTableZone();
+                JPanel zone = window.getTableZone();
         zone.removeAll();
-        zone.setLayout(new BorderLayout(0, 8));
-        zone.add(module.table, BorderLayout.CENTER);
-        zone.add(module.countdown, BorderLayout.SOUTH);
+        zone.setBorder(null);                                   // plus de cadre gris
+        zone.setLayout(new GridBagLayout());
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridx = 0;
+        c.fill = GridBagConstraints.BOTH;
+        c.weightx = 1;
+        c.gridy = 0;                                            // carte principale, en haut
+        c.weighty = 0.56;
+        c.insets = new Insets(0, 0, 12, 0);
+        zone.add(module.countdown, c);
+        c.gridy = 1;                                            // les six cartes, dessous
+        c.weighty = 0.44;
+        c.insets = new Insets(0, 0, 0, 0);
+        zone.add(module.table, c);
         zone.applyComponentOrientation(i18n.orientation());
 
         i18n.addChangeListener(() -> {
