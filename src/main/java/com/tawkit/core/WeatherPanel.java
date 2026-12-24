@@ -1,7 +1,5 @@
 package com.tawkit.core;
 
-import com.tawkit.b.ui.ArabicFonts;
-
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -9,7 +7,6 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import java.awt.Font;
-import java.awt.Graphics;
 import java.awt.GridLayout;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -50,16 +47,16 @@ public class WeatherPanel extends JPanel {
 
     /** Constructeur pour les tests : permet d'injecter une horloge figée. */
     WeatherPanel(WeatherService service, I18n i18n, Clock clock) {
-        super(new GridLayout(1, DAYS, 10, 0));
+        super(new GridLayout(1, DAYS, 6, 0));
         this.service = service;
         this.i18n = i18n;
         this.clock = clock;
 
         for (int i = 0; i < DAYS; i++) {
-            dayLabels[i] = label(Font.BOLD, 20f);
-            skyLabels[i] = label(Font.PLAIN, 18f);
-            tempLabels[i] = label(Font.BOLD, 22f);
-            JPanel cell = card(i == 0 ? 60 : 28);   // la première carte ressort un peu plus
+            dayLabels[i] = label(Font.BOLD, 15f);
+            skyLabels[i] = label(Font.PLAIN, 13f);
+            tempLabels[i] = label(Font.BOLD, 15f);
+            JPanel cell = new JPanel(new GridLayout(3, 1));
             cell.add(dayLabels[i]);
             cell.add(skyLabels[i]);
             cell.add(tempLabels[i]);
@@ -73,19 +70,9 @@ public class WeatherPanel extends JPanel {
         refresh();
     }
 
-    private static JPanel card(int alpha) {
-        return new JPanel(new GridLayout(3, 1)) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-                Cards.paint(g, getForeground(), 0, 0, getWidth(), getHeight(), alpha);
-            }
-        };
-    }
-
     private static JLabel label(int style, float size) {
         JLabel label = new JLabel(" ", SwingConstants.CENTER);
-        label.setFont(ArabicFonts.resolve(ArabicFonts.BUNDLED_NAME).deriveFont(style, size));
+        label.setFont(label.getFont().deriveFont(style, size));
         return label;
     }
 

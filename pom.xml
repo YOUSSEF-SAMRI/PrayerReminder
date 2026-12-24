@@ -25,19 +25,8 @@
             <version>1.9.5.4</version>
         </dependency>
 
-        <!-- Lecture du JSON : météo Open-Meteo (tâche C9) et contenus religieux (tâche B1). -->
-        <dependency>
-            <groupId>com.google.code.gson</groupId>
-            <artifactId>gson</artifactId>
-            <version>2.10.1</version>
-        </dependency>
-
-        <!--Youssef zad had leaiba-->
-        <dependency>
-            <groupId>com.batoulapps.adhan</groupId>
-            <artifactId>adhan</artifactId>
-            <version>1.2.1</version>
-        </dependency>
+        <!-- Lecture du JSON d'Open-Meteo (tâche C9). -->
+    
 
         <dependency>
             <groupId>org.junit.jupiter</groupId>
@@ -45,54 +34,19 @@
             <version>${junit.version}</version>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>com.google.code.gson</groupId>
+            <artifactId>gson</artifactId>
+            <version>2.10.1</version>
+        </dependency>
     </dependencies>
 
     <build>
-        <!-- Le jar final s'appelle target/tawkit.jar (tâche C12). -->
-        <finalName>tawkit</finalName>
-
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.2.5</version>
-            </plugin>
-
-            <!-- C12 : fusionne le programme et ses bibliothèques en un seul jar exécutable. -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-shade-plugin</artifactId>
-                <version>3.5.1</version>
-                <executions>
-                    <execution>
-                        <phase>package</phase>
-                        <goals>
-                            <goal>shade</goal>
-                        </goals>
-                        <configuration>
-                            <createDependencyReducedPom>false</createDependencyReducedPom>
-                            <transformers>
-                                <!-- Classe lancée par « java -jar tawkit.jar ». -->
-                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                                    <mainClass>com.tawkit.Main</mainClass>
-                                </transformer>
-                                <!-- Fusionne les fichiers META-INF/services : indispensable au MP3 (mp3spi). -->
-                                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
-                            </transformers>
-                            <filters>
-                                <!-- Retire les signatures des bibliothèques : elles ne valent plus une fois fusionnées. -->
-                                <filter>
-                                    <artifact>*:*</artifact>
-                                    <excludes>
-                                        <exclude>META-INF/*.SF</exclude>
-                                        <exclude>META-INF/*.DSA</exclude>
-                                        <exclude>META-INF/*.RSA</exclude>
-                                    </excludes>
-                                </filter>
-                            </filters>
-                        </configuration>
-                    </execution>
-                </executions>
             </plugin>
         </plugins>
     </build>

@@ -80,31 +80,20 @@ public class ContentFileStore {
         }
     }
 
-        /** @return la description du premier problème trouvé, ou null si la liste est valide */
-    public static String findProblem(List<ContentItem> items) {
+    private static boolean isValid(List<ContentItem> items) {
         if (items == null) {
-            return "Le fichier ne contient pas de liste de contenus.";
+            return false;
         }
         Set<String> ids = new HashSet<>();
-        int number = 0;
         for (ContentItem item : items) {
-            number++;
-            if (item == null) {
-                return "Le contenu n°" + number + " est vide.";
-            }
-            if (item.getId() == null || item.getType() == null
+            if (item == null || item.getId() == null || item.getType() == null
                     || item.getText() == null || item.getContext() == null) {
-                return "Le contenu n°" + number
-                        + " est incomplet (identifiant, type, texte ou contexte manquant ou inconnu).";
+                return false;
             }
             if (!ids.add(item.getId())) {
-                return "Identifiant en double : " + item.getId();
+                return false;   // identifiant en double
             }
         }
-        return null;
-    }
-
-    private static boolean isValid(List<ContentItem> items) {
-        return findProblem(items) == null;
+        return true;
     }
 }

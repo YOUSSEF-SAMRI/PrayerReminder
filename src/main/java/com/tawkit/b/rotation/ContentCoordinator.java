@@ -79,7 +79,7 @@ public class ContentCoordinator {
     }
 
     /** Convertit le nom reçu dans l'événement en Prayer. Vide si absent ou inconnu. */
-        public static Optional<Prayer> parsePrayer(String name) {
+    static Optional<Prayer> parsePrayer(String name) {
         if (name == null) {
             return Optional.empty();
         }
