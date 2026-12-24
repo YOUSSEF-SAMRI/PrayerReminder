@@ -79,7 +79,9 @@ public class AdminDialog extends JDialog {
         sessionTimer.start();
 
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setSize(560, 420);
+        java.awt.Rectangle screen = java.awt.GraphicsEnvironment
+                .getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        setSize(Math.min(1040, screen.width), Math.min(700, screen.height));
         setLocationRelativeTo(owner);
         applyComponentOrientation(i18n.orientation());   // droite à gauche pour l'arabe
     }

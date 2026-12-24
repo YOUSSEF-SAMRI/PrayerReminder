@@ -32,7 +32,7 @@ public class TextBanner extends JComponent {
     /** Résultat du calcul : la police retenue, les lignes et leur hauteur totale. */
     record Fitted(Font font, List<TextLayout> lines, float height) { }
 
-    private final Font baseFont = new Font(Font.DIALOG, Font.PLAIN, 12);
+    private Font baseFont = new Font(Font.DIALOG, Font.PLAIN, 12);
     private final Timer fadeTimer = new Timer(FADE_DELAY_MS, event -> fadeStep());
 
     private String text = "";
@@ -49,7 +49,12 @@ public class TextBanner extends JComponent {
     public TextBanner() {
         setOpaque(false);
     }
-
+    /** Change la police du texte (à appeler dans le thread Swing). La taille est recalculée automatiquement. */
+    public void setBaseFont(Font font) {
+        this.baseFont = Objects.requireNonNull(font, "font obligatoire").deriveFont(Font.PLAIN, 12f);
+        this.fittedText = null;            // force le recalcul de la mise en page
+        repaint();
+    }
     /** Affiche un texte (avec fondu). Peut être appelée depuis n'importe quel thread. */
     public void showText(String newText) {
         Objects.requireNonNull(newText, "newText obligatoire");
