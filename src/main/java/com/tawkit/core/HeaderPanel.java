@@ -1,5 +1,7 @@
 package com.tawkit.core;
 
+import com.tawkit.b.ui.ArabicFonts;
+
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -7,6 +9,7 @@ import javax.swing.SwingConstants;
 import javax.swing.Timer;
 import java.awt.BorderLayout;
 import java.awt.Font;
+import java.awt.Graphics;
 import java.awt.GridLayout;
 import java.time.Clock;
 
@@ -30,8 +33,8 @@ public class HeaderPanel extends JPanel {
 
     private final JLabel name = new JLabel(" ", SwingConstants.CENTER);
     private final JLabel time = new JLabel(" ", SwingConstants.CENTER);
-    private final JLabel gregorian = new JLabel(" ", SwingConstants.CENTER);
-    private final JLabel hijri = new JLabel(" ", SwingConstants.CENTER);
+    private final JLabel gregorian = dateLabel();
+    private final JLabel hijri = dateLabel();
     private final Timer timer = new Timer(REFRESH_MS, e -> refresh());
 
     /** Dernier contenu affiché ; sert à ne rien redessiner quand rien n'a changé. */
@@ -49,8 +52,9 @@ public class HeaderPanel extends JPanel {
 
         name.setFont(name.getFont().deriveFont(Font.BOLD, 28f));
         time.setFont(time.getFont().deriveFont(Font.BOLD, 64f));
-        gregorian.setFont(gregorian.getFont().deriveFont(20f));
-        hijri.setFont(hijri.getFont().deriveFont(20f));
+        Font dateFont = ArabicFonts.resolve(ArabicFonts.BUNDLED_NAME).deriveFont(Font.BOLD, 28f);
+        gregorian.setFont(dateFont);
+        hijri.setFont(dateFont);
 
         JPanel dates = new JPanel(new GridLayout(1, 2));
         dates.setOpaque(false);
@@ -62,6 +66,18 @@ public class HeaderPanel extends JPanel {
         add(name, BorderLayout.NORTH);
         add(time, BorderLayout.CENTER);
         add(dates, BorderLayout.SOUTH);
+    }
+
+    /** Une date posée sur une pastille arrondie, à la largeur du texte. */
+    private static JLabel dateLabel() {
+        return new JLabel(" ", SwingConstants.CENTER) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                int width = Math.min(getWidth(), getPreferredSize().width + 48);
+                Cards.paint(g, getForeground(), (getWidth() - width) / 2, 0, width, getHeight(), 32);
+                super.paintComponent(g);
+            }
+        };
     }
 
     /** Le composant « nom de la mosquée » : on y branche le double-clic vers l'admin. */
