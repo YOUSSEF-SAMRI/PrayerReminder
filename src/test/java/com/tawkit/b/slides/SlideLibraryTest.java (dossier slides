@@ -1,0 +1,178 @@
+package com.tawkit.b.slides;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class SlideLibraryTest {
+
+    @TempDir
+    Path dossier;
+
+    private Path slides;
+    private Path sources;
+    private SlideLibrary library;
+
+    @BeforeEach
+    void preparer() throws IOException {
+        slides = dossier.resolve("slides");
+        sources = Files.createDirectory(dossier.resolve("sources"));
+        library = new SlideLibrary(slides);
+    }
+
+    private Path image(String nom, String format, int largeur, int hauteur) throws IOException {
+        Path fichier = sources.resolve(nom);
+        assertTrue(ImageIO.write(new BufferedImage(largeur, hauteur, BufferedImage.TYPE_INT_RGB), format, fichier.toFile()));
+        return fichier;
+    }
+
+    private List<String> noms() {
+        return library.list().stream().map(p -> p.getFileName().toString()).toList();
+    }
+
+    @Test
+    void unDossierAbsentDonneUneListeVide() {
+        assertTrue(library.list().isEmpty());
+    }
+
+    @Test
+    void uneImagePngValideEstCopieeDansLeDossier() throws IOException {
+        SlideLibrary.ImportResult resultat = library.importFile(image("a.png", "png", 20, 10));
+
+        assertTrue(resultat.ok());
+        assertTrue(Files.exists(resultat.stored()));
+        assertEquals(slides, resultat.stored().getParent());
+        assertEquals(List.of("a.png"), noms());
+    }
+
+    @Test
+    void uneImageJpgValideEstAcceptee() throws IOException {
+        assertTrue(library.importFile(image("b.jpg", "jpg", 20, 10)).ok());
+    }
+
+    @Test
+    void uneExtensionEnMajusculesEstAccepteeEtRamenee() throws IOException {
+        SlideLibrary.ImportResult resultat = library.importFile(image("PHOTO.JPG", "jpg", 20, 10));
+
+        assertTrue(resultat.ok());
+        assertTrue(resultat.stored().getFileName().toString().endsWith(".jpg"));
+    }
+
+    @Test
+    void unFichierDePlusDUnMoEstRefuseAvecUnMessageEtRienNEstCopie() throws IOException {
+        Path gros = sources.resolve("gros.png");
+        Files.write(gros, new byte[(int) SlideLibrary.MAX_BYTES + 1]);
+
+        SlideLibrary.ImportResult resultat = library.importFile(gros);
+
+        assertFalse(resultat.ok());
+        assertTrue(resultat.message().contains("trop lourd"));
+        assertTrue(resultat.message().contains("1 Mo"));
+        assertTrue(library.list().isEmpty());
+    }
+
+    @Test
+    void uneMauvaiseExtensionEstRefusee() throws IOException {
+        Path gif = sources.resolve("x.gif");
+        Files.write(gif, new byte[] {1, 2, 3});
+
+        SlideLibrary.ImportResult resultat = library.importFile(gif);
+
+        assertFalse(resultat.ok());
+        assertTrue(resultat.message().contains("jpg et png"));
+    }
+
+    @Test
+    void unFauxFichierImageEstRefuse() throws IOException {
+        Path faux = sources.resolve("faux.png");
+        Files.writeString(faux, "ceci est du texte", StandardCharsets.UTF_8);
+
+        SlideLibrary.ImportResult resultat = library.importFile(faux);
+
+        assertFalse(resultat.ok());
+        assertTrue(resultat.message().contains("pas une image"));
+    }
+
+    @Test
+    void uneImageTropGrandeEstRefusee() throws IOException {
+        SlideLibrary.ImportResult resultat = library.importFile(image("large.png", "png", 4001, 1));
+
+        assertFalse(resultat.ok());
+        assertTrue(resultat.message().contains("trop grande"));
+    }
+
+    @Test
+    void unFichierAbsentOuNulEstRefuse() {
+        assertFalse(library.importFile(sources.resolve("absent.png")).ok());
+        assertTrue(library.importFile(sources.resolve("absent.png")).message().contains("introuvable"));
+        assertFalse(library.importFile(null).ok());
+    }
+
+    @Test
+    void deuxFichiersDeMemeNomNeSEcrasentPas() throws IOException {
+        Path source = image("dup.png", "png", 5, 5);
+
+        SlideLibrary.ImportResult premier = library.importFile(source);
+        SlideLibrary.ImportResult second = library.importFile(source);
+
+        assertTrue(premier.ok());
+        assertTrue(second.ok());
+        assertEquals("dup-2.png", second.stored().getFileName().toString());
+        assertEquals(List.of("dup-2.png", "dup.png"), noms());
+    }
+
+    @Test
+    void leNomDuFichierEstNettoye() throws IOException {
+        SlideLibrary.ImportResult resultat = library.importFile(image("ma slide (1).png", "png", 5, 5));
+
+        assertTrue(resultat.ok());
+        assertEquals("ma_slide__1_.png", resultat.stored().getFileName().toString());
+    }
+
+    @Test
+    void laListeEstTrieeEtIgnoreLesAutresFichiersEtLesDossiers() throws IOException {
+        Files.createDirectories(slides);
+        Files.copy(image("b.png", "png", 5, 5), slides.resolve("b.png"));
+        Files.copy(image("a.jpg", "jpg", 5, 5), slides.resolve("a.jpg"));
+        Files.writeString(slides.resolve("notes.txt"), "x");
+        Files.createDirectory(slides.resolve("sous.png"));
+
+        assertEquals(List.of("a.jpg", "b.png"), noms());
+    }
+
+    @Test
+    void uneImageCorrompueOuAbsenteEstIgnoreeSansErreur() throws IOException {
+        Path valide = image("ok.png", "png", 40, 20);
+        byte[] octets = Files.readAllBytes(valide);
+        Path cassee = sources.resolve("cassee.png");
+        Files.write(cassee, Arrays.copyOf(octets, octets.length / 2));
+
+        assertTrue(SlideImages.load(valide).isPresent());
+        assertTrue(SlideImages.load(cassee).isEmpty());
+        assertTrue(SlideImages.load(sources.resolve("absente.png")).isEmpty());
+    }
+
+    @Test
+    void seulesLesSlidesDuDossierPeuventEtreSupprimees() throws IOException {
+        SlideLibrary.ImportResult resultat = library.importFile(image("a.png", "png", 5, 5));
+        Path horsDossier = image("autre.jpg", "jpg", 5, 5);
+
+        assertTrue(library.delete("a.png"));
+        assertFalse(Files.exists(resultat.stored()));
+        assertFalse(library.delete("../sources/autre.jpg"));
+        assertTrue(Files.exists(horsDossier));
+        assertFalse(library.delete("absent.png"));
+        assertFalse(library.delete(null));
+    }
+}

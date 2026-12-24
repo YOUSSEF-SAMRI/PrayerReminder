@@ -73,5 +73,55 @@
     "source": "PROVISOIRE : étape ayat al-kursi, à remplacer par un texte validé",
     "context": "AFTER_PRAYER",
     "active": true
+  },
+  {
+    "id": "default-morning-01",
+    "type": "DHIKR",
+    "text": "نص تجريبي لذكر الصباح ١",
+    "source": "PROVISOIRE : adhkar du matin, à remplacer par un texte validé",
+    "context": "MORNING",
+    "active": true
+  },
+  {
+    "id": "default-morning-02",
+    "type": "DHIKR",
+    "text": "نص تجريبي لذكر الصباح ٢",
+    "source": "PROVISOIRE : adhkar du matin, à remplacer par un texte validé",
+    "context": "MORNING",
+    "repetitions": 3,
+    "active": true
+  },
+  {
+    "id": "default-morning-03",
+    "type": "DHIKR",
+    "text": "نص تجريبي لذكر الصباح ٣",
+    "source": "PROVISOIRE : adhkar du matin, à remplacer par un texte validé",
+    "context": "MORNING",
+    "active": true
+  },
+  {
+    "id": "default-evening-01",
+    "type": "DHIKR",
+    "text": "نص تجريبي لذكر المساء ١",
+    "source": "PROVISOIRE : adhkar du soir, à remplacer par un texte validé",
+    "context": "EVENING",
+    "active": true
+  },
+  {
+    "id": "default-evening-02",
+    "type": "DHIKR",
+    "text": "نص تجريبي لذكر المساء ٢",
+    "source": "PROVISOIRE : adhkar du soir, à remplacer par un texte validé",
+    "context": "EVENING",
+    "repetitions": 3,
+    "active": true
+  },
+  {
+    "id": "default-evening-03",
+    "type": "DHIKR",
+    "text": "نص تجريبي لذكر المساء ٣",
+    "source": "PROVISOIRE : adhkar du soir, à remplacer par un texte validé",
+    "context": "EVENING",
+    "active": true
   }
 ]

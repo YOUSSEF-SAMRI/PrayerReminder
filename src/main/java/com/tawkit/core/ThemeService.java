@@ -9,6 +9,11 @@ import javax.swing.border.LineBorder;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.stream.Stream;
 import java.util.function.Consumer;
 
 /**
@@ -27,6 +32,14 @@ import java.util.function.Consumer;
  * se colorer soi-même).
  */
 public class ThemeService {
+
+    /** Durée d'affichage de chaque fond d'écran : 2 minutes. */
+    private static final int ROTATION_MS = 2 * 60 * 1000;
+
+    /** Clé de config : dossier des images à faire défiler ; vide = pas de défilement. */
+    public static final String KEY_FOLDER = "c.background.folder";
+
+    private int imageIndex;
 
     private final ConfigService config;
     private final Container root;
@@ -49,6 +62,12 @@ public class ThemeService {
         // La notification peut arriver depuis n'importe quel thread : on repasse par Swing.
         config.addListener(GeneralTab.KEY_THEME, (key, value) -> SwingUtilities.invokeLater(this::apply));
         config.addListener(BackgroundImage.KEY_IMAGE, (key, value) -> SwingUtilities.invokeLater(this::apply));
+        config.addListener(KEY_FOLDER, (key, value) -> SwingUtilities.invokeLater(this::apply));
+        // javax.swing.Timer : le changement se fait dans le thread Swing.
+        new javax.swing.Timer(ROTATION_MS, e -> {
+            imageIndex++;
+            apply();
+        }).start();
     }
 
     /** @return le thème actuellement choisi (le thème par défaut si le nom est inconnu) */
@@ -58,16 +77,39 @@ public class ThemeService {
 
     /** Charge l'image de fond, peint toute la fenêtre avec le thème choisi. Thread Swing. */
     public void apply() {
-        BufferedImage image = BackgroundImage.load(config.get(BackgroundImage.KEY_IMAGE, ""));
+        BufferedImage image = nextImage();
         backgroundSink.accept(image);
         paint(root, current(), image != null);
         root.repaint();
+    }
+
+    /** L'image du dossier à son tour ; dossier vide : l'image choisie dans l'admin. */
+    private BufferedImage nextImage() {
+        List<Path> files = List.of();
+        String folder = config.get(KEY_FOLDER, "").trim();
+        if (!folder.isEmpty() && Files.isDirectory(Path.of(folder))) {
+            try (Stream<Path> stream = Files.list(Path.of(folder))) {
+                files = stream.sorted().toList();
+            } catch (IOException e) {
+                // dossier illisible : on garde l'image de l'admin
+            }
+        }
+        for (int tried = 0; tried < files.size(); tried++) {
+            int i = Math.floorMod(imageIndex, files.size());
+            BufferedImage image = BackgroundImage.load(files.get(i).toString());
+            if (image != null) {
+                return image;
+            }
+            imageIndex++;   // fichier refusé (format ou taille) : on passe au suivant
+        }
+        return BackgroundImage.load(config.get(BackgroundImage.KEY_IMAGE, ""));
     }
 
     /** Peint un composant puis, en descendant, tous ses enfants. */
     static void paint(Component component, Theme theme, boolean imageActive) {
         if (component instanceof JPanel panel) {
             panel.setBackground(theme.background());
+            panel.setForeground(theme.foreground());   // hérité par le bandeau arabe et les messages défilants
             if (!(panel instanceof BackgroundPanel)) {
                 panel.setOpaque(!imageActive);   // transparent : l'image de fond se voit
             }

@@ -45,7 +45,10 @@ public class AdhkarScreen extends JPanel {
         }
         counter.setText(frame.repetitions() > 1 ? frame.count() + " / " + frame.repetitions() : " ");
     }
-
+    /** Police du texte arabe (à appeler dans le thread Swing). */
+    public void setTextFont(Font font) {
+        banner.setBaseFont(font);
+    }
     /** Prépare une nouvelle session : la première étape sera réaffichée. */
     public void reset() {
         shownStep = -1;

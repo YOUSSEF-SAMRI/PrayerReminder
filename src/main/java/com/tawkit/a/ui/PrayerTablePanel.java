@@ -3,19 +3,17 @@ package com.tawkit.a.ui;
 import com.tawkit.a.model.DayTimes;
 import com.tawkit.a.model.Prayer;
 import java.awt.Color;
-import java.awt.Font;
 import java.awt.GridLayout;
 import java.util.function.Function;
-import javax.swing.BorderFactory;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.SwingConstants;
 
 /**
- * Tableau des prières : une colonne par prière, la prochaine est mise en valeur.
- * Toutes les méthodes doivent être appelées dans le thread Swing (EDT).
+ * Tableau des prières : une carte par prière, la prochaine est remplie de la couleur
+ * d'accent. Toutes les méthodes doivent être appelées dans le thread Swing (EDT).
  */
 public class PrayerTablePanel extends JPanel {
+
+    private static final int GAP = 12;
 
     private final Function<String, String> translate;
     private DayTimes day;
@@ -25,7 +23,7 @@ public class PrayerTablePanel extends JPanel {
     public PrayerTablePanel(Function<String, String> translate) {
         this.translate = translate;
         setOpaque(false);
-        setLayout(new GridLayout(1, 0, 8, 0));
+        setLayout(new GridLayout(1, 0, GAP, 0));
     }
 
     /** Affiche les horaires d'un jour. */
@@ -34,7 +32,7 @@ public class PrayerTablePanel extends JPanel {
         render();
     }
 
-    /** Surligne une prière (null pour n'en surligner aucune). */
+    /** Met une prière en valeur (null pour n'en mettre aucune). */
     public void highlight(Prayer next) {
         this.next = next;
         render();
@@ -55,28 +53,12 @@ public class PrayerTablePanel extends JPanel {
         removeAll();
         if (day != null) {
             for (PrayerRow row : PrayerTableModel.build(day, next, translate)) {
-                add(createCell(row));
+                PrayerCard card = new PrayerCard();
+                card.set(row.name(), row.time(), row.highlighted(), accent);
+                add(card);
             }
         }
         revalidate();
         repaint();
-    }
-
-    private JPanel createCell(PrayerRow row) {
-        JPanel cell = new JPanel(new GridLayout(2, 1));
-        cell.setOpaque(false);
-        cell.setBorder(row.highlighted()
-                ? BorderFactory.createLineBorder(accent, 4)
-                : BorderFactory.createLineBorder(Color.GRAY, 1));
-
-        JLabel name = new JLabel(row.name(), SwingConstants.CENTER);
-        name.setFont(name.getFont().deriveFont(row.highlighted() ? Font.BOLD : Font.PLAIN, 28f));
-
-        JLabel time = new JLabel(row.time(), SwingConstants.CENTER);
-        time.setFont(time.getFont().deriveFont(Font.BOLD, 44f));
-
-        cell.add(name);
-        cell.add(time);
-        return cell;
     }
 }

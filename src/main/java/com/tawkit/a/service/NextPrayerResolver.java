@@ -30,7 +30,7 @@ public final class NextPrayerResolver {
         LocalDate today = now.toLocalDate();
         DayTimes day = provider.timesFor(today);
 
-        for (Prayer p : Prayer.dailyPrayers()) {
+        for (Prayer p : day.prayers()) {
             ZonedDateTime instant = instantOf(today, day, p, now);
             if (instant.isAfter(now)) {
                 return new PrayerSlot(p, instant);
