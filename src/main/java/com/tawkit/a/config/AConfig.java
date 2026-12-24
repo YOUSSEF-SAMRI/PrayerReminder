@@ -42,7 +42,30 @@ public final class AConfig {
     public static final double DEFAULT_LON = -5.0003;
     public static final String DEFAULT_METHOD = "MOROCCO";
 
+    /** Écran d'adhan : a.adhan.FAJR.bg, a.adhan.FAJR.fg, .image, .message */
+    public static final String KEY_ADHAN_PREFIX = "a.adhan.";
+    /** Durée de l'écran d'adhan en secondes ; 0 = durée du fichier audio. */
+    public static final String KEY_ADHAN_SECONDS = "a.adhan.sec";
+    public static final int DEFAULT_ADHAN_SECONDS = 180;
+    private static final int MAX_ADHAN_SECONDS = 900;
+
     private AConfig() { }
+
+    public static String adhanKey(Prayer prayer, String property) {
+        return KEY_ADHAN_PREFIX + prayer.name() + "." + property;
+    }
+
+    /**
+     * Durée de l'écran d'adhan : la valeur saisie si elle est positive, sinon la durée du
+     * fichier audio, sinon 180 s.
+     */
+    public static int adhanSeconds(Function<String, String> reader, int audioSeconds) {
+        int chosen = readInt(reader, KEY_ADHAN_SECONDS, 0, 0, MAX_ADHAN_SECONDS);
+        if (chosen > 0) {
+            return chosen;
+        }
+        return audioSeconds > 0 ? Math.min(audioSeconds, MAX_ADHAN_SECONDS) : DEFAULT_ADHAN_SECONDS;
+    }
 
     /** @return vrai si les horaires sont calculés automatiquement ; tout autre valeur = manuel */
     public static boolean isAuto(Function<String, String> reader) {

@@ -24,6 +24,7 @@ import com.tawkit.core.SettingsTransfer;
 import com.tawkit.core.SimpleEventBus;
 import com.tawkit.core.SoundPlayer;
 import com.tawkit.core.ThemeService;
+import com.tawkit.core.UiFontService;
 import com.tawkit.core.WeatherCache;
 import com.tawkit.core.WeatherPanel;
 import com.tawkit.core.WeatherService;
@@ -39,6 +40,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import com.tawkit.a.AModule;
 import com.tawkit.a.ui.HorairesTab;
+import com.tawkit.a.ui.AdhanTab;
 
 /**
  * Point d'entrée de l'application Tawkit.
@@ -82,11 +84,11 @@ public class Main {
 
         // 3. Les onglets admin : un par module. Youssef et Meriem ajouteront le leur ici,
         //    avec leurs textes dans les trois fichiers i18n/messages_*.properties.
-                ContentModule contents = ContentModule.create(bus, config, DATA_DIR);   // module B
+        ContentModule contents = ContentModule.create(bus, config, DATA_DIR);   // module B
         List<AdminTab> tabs = List.of(new GeneralTab(i18n), new AppearanceTab(i18n),
                 new AudioTab(player, i18n), new WeatherTab(i18n), new BackupTab(transfer, i18n),
-                                contents.adminTab(i18n), contents.slidesTab(i18n),
-                                new HorairesTab(i18n));
+                contents.adminTab(i18n), contents.slidesTab(i18n),
+                new HorairesTab(i18n), new AdhanTab(i18n));
 
         // 4. La fenêtre principale et l'accès admin
         MainWindow window = new MainWindow();
@@ -114,7 +116,7 @@ public class Main {
         headerZone.add(new WeatherPanel(weather, i18n), BorderLayout.SOUTH);
         // 6 bis. Le bandeau de contenus religieux (module B)
         contents.attach(window);
-                // 6 ter. Le module A (Youssef) : horaires, compte à rebours, iqama, écran noir, planificateur.
+        // 6 ter. Le module A (Youssef) : horaires, compte à rebours, iqama, écran noir, planificateur.
         //        Ces valeurs par défaut ne sont jamais écrites dans config.properties :
         //        l'onglet « Horaires » (F10) les remplace.
         config.setDefault("a.mode", "manual");
@@ -140,9 +142,12 @@ public class Main {
         LanguageService language = new LanguageService(i18n, window);
         language.apply();
 
+        // 10. La police arabe choisie dans « Apparence », pour toutes les fenêtres.
+        new UiFontService(config, i18n).install();
+
         window.setVisible(true);
         weather.start();                              // cache tout de suite, puis mise à jour Internet
 
-        
+
     }
 }
