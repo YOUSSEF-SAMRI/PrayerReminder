@@ -23,8 +23,19 @@ public final class PhaseResolver {
     private final IntSupplier messageSeconds;
     private final IntSupplier blackoutMinutes;
 
+    private final ToIntFunction<Prayer> adhanSeconds;
+
+    /** Sans écran d'adhan. */
     public PhaseResolver(PrayerTimesProvider provider, ToIntFunction<Prayer> iqamaDelay,
                          IntSupplier messageSeconds, IntSupplier blackoutMinutes) {
+        this(provider, iqamaDelay, messageSeconds, blackoutMinutes, p -> 0);
+    }
+
+    /** @param adhanSeconds durée de l'écran d'adhan de chaque prière (0 = pas d'écran) */
+    public PhaseResolver(PrayerTimesProvider provider, ToIntFunction<Prayer> iqamaDelay,
+                         IntSupplier messageSeconds, IntSupplier blackoutMinutes,
+                         ToIntFunction<Prayer> adhanSeconds) {
+        this.adhanSeconds = adhanSeconds;
         this.provider = provider;
         this.iqamaDelay = iqamaDelay;
         this.messageSeconds = messageSeconds;
@@ -41,8 +52,9 @@ public final class PhaseResolver {
             DayTimes day = provider.timesFor(date);
             for (Prayer p : day.prayers()) {
                 int delay = iqamaDelay.applyAsInt(p);
-                if (!p.hasAdhan() || delay <= 0) {
-                    continue;                           // pas d'adhan, ou iqama désactivée
+                int adhanLength = p.hasAdhan() ? Math.max(0, adhanSeconds.applyAsInt(p)) : 0;
+                if (!p.hasAdhan() || (delay <= 0 && adhanLength == 0)) {
+                    continue;                           // pas d'adhan, ou rien à afficher
                 }
                 LocalTime t = day.get(p);
                 if (t == null) {
@@ -52,6 +64,13 @@ public final class PhaseResolver {
                 ZonedDateTime iqama = adhan.plusMinutes(delay);
                 ZonedDateTime messageEnd = iqama.plusSeconds(messageSeconds.getAsInt());
                 ZonedDateTime blackoutEnd = messageEnd.plusMinutes(blackoutMinutes.getAsInt());
+                ZonedDateTime adhanEnd = adhan.plusSeconds(adhanLength);
+                if (delay > 0 && adhanEnd.isAfter(iqama)) {
+                    adhanEnd = iqama;                   // l'iqama a toujours la priorité
+                }
+                if (delay <= 0) {
+                    blackoutEnd = adhanEnd;             // iqama désactivée : écran d'adhan seul
+                }
 
                 if (now.isBefore(adhan) || !now.isBefore(blackoutEnd)) {
                     continue;                           // hors de la fenêtre de cette prière
@@ -60,7 +79,9 @@ public final class PhaseResolver {
                     continue;                           // une prière plus récente l'emporte
                 }
                 bestAdhan = adhan;
-                if (now.isBefore(iqama)) {
+                if (now.isBefore(adhanEnd)) {
+                    best = new PhaseState(Phase.ADHAN, p, adhan, adhanEnd);
+                } else if (now.isBefore(iqama)) {
                     best = new PhaseState(Phase.ADHAN_TO_IQAMA, p, adhan, iqama);
                 } else if (now.isBefore(messageEnd)) {
                     best = new PhaseState(Phase.IQAMA_MESSAGE, p, iqama, messageEnd);

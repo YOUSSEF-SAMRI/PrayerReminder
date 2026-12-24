@@ -1,7 +1,10 @@
 package com.tawkit.core;
 
 import javax.swing.JButton;
+import com.tawkit.b.ui.ArabicFonts;
+
 import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
@@ -30,6 +33,10 @@ public class AppearanceTab implements AdminTab {
     private final JButton browseButton = new JButton();
     private final JButton removeButton = new JButton();
     private final JCheckBox fullscreen = new JCheckBox();
+    private final JLabel fontLabel = new JLabel();
+    /** Éditable : on peut aussi saisir le chemin d'un fichier .ttf ou .otf. */
+    private final JComboBox<String> font = new JComboBox<>();
+    private final JButton fontBrowse = new JButton();
     private final JPanel panel = buildPanel();
 
     public AppearanceTab(I18n i18n) {
@@ -51,6 +58,11 @@ public class AppearanceTab implements AdminTab {
     public void load(ConfigService config) {
         applyTexts();
         image.setText(config.get(BackgroundImage.KEY_IMAGE, ""));
+        if (font.getItemCount() == 0) {
+            font.addItem("");                         // vide = police d'origine
+            ArabicFonts.choices().forEach(font::addItem);
+        }
+        font.setSelectedItem(config.get(UiFontService.KEY, ""));
         fullscreen.setSelected(Boolean.parseBoolean(
                 config.get(FullscreenService.KEY_FULLSCREEN, "false").trim()));
     }
@@ -60,11 +72,18 @@ public class AppearanceTab implements AdminTab {
         Map<String, String> values = new LinkedHashMap<>();
         values.put(BackgroundImage.KEY_IMAGE, image.getText().trim());
         values.put(FullscreenService.KEY_FULLSCREEN, String.valueOf(fullscreen.isSelected()));
+        values.put(UiFontService.KEY, fontValue());
         return values;
     }
 
     @Override
     public String validate() {
+        String chosen = fontValue();
+        if ((chosen.toLowerCase(java.util.Locale.ROOT).endsWith(".ttf")
+                || chosen.toLowerCase(java.util.Locale.ROOT).endsWith(".otf"))
+                && UiFontService.load(chosen) == null) {
+            return i18n.t("appearance.fontError", chosen);
+        }
         String path = image.getText().trim();
         if (path.isEmpty()) {
             return null;                          // pas d'image : autorisé
@@ -79,6 +98,8 @@ public class AppearanceTab implements AdminTab {
         browseButton.setText(i18n.t("appearance.browse"));
         removeButton.setText(i18n.t("appearance.remove"));
         fullscreen.setText(i18n.t("appearance.fullscreen"));
+        fontLabel.setText(i18n.t("appearance.font"));
+        fontBrowse.setText(i18n.t("appearance.browse"));
     }
 
     private JPanel buildPanel() {
@@ -105,10 +126,31 @@ public class AppearanceTab implements AdminTab {
         p.add(fullscreen, c);
         c.gridwidth = 1;
 
+        font.setEditable(true);
+        fontBrowse.addActionListener(e -> {
+            JFileChooser chooser = new JFileChooser();
+            chooser.setFileFilter(new FileNameExtensionFilter("TTF / OTF", "ttf", "otf"));
+            if (chooser.showOpenDialog(panel) == JFileChooser.APPROVE_OPTION) {
+                font.setSelectedItem(chooser.getSelectedFile().getAbsolutePath());
+            }
+        });
+        c.gridy = 2;
+        c.gridx = 0; c.fill = GridBagConstraints.NONE;
+        p.add(fontLabel, c);
+        c.gridx = 1; c.fill = GridBagConstraints.HORIZONTAL;
+        p.add(font, c);
+        c.gridx = 2; c.fill = GridBagConstraints.NONE;
+        p.add(fontBrowse, c);
+
         // Pousse tout vers le haut.
-        c.gridx = 0; c.gridy = 2; c.weighty = 1;
+        c.gridx = 0; c.gridy = 3; c.weighty = 1;
         p.add(new JLabel(), c);
         return p;
+    }
+
+    private String fontValue() {
+        Object value = font.isEditable() ? font.getEditor().getItem() : font.getSelectedItem();
+        return value == null ? "" : value.toString().trim();
     }
 
     private void browse() {

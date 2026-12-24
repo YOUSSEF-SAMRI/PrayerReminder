@@ -11,11 +11,14 @@ import com.tawkit.a.service.NextPrayerResolver;
 import com.tawkit.a.service.PhaseResolver;
 import com.tawkit.a.service.PrayerClock;
 import com.tawkit.a.service.PrayerScheduler;
+import com.tawkit.a.ui.AdhanOverlay;
+import com.tawkit.a.ui.AdhanStyle;
 import com.tawkit.a.ui.BlackoutOverlay;
 import com.tawkit.a.ui.CountdownPanel;
 import com.tawkit.a.ui.IqamaOverlay;
 import com.tawkit.a.ui.PrayerTablePanel;
 import com.tawkit.core.AppClock;
+import com.tawkit.core.AudioDuration;
 import com.tawkit.core.ConfigService;
 import com.tawkit.core.EventBus;
 import com.tawkit.core.I18n;
@@ -48,6 +51,7 @@ public final class AModule {
     private final PhaseResolver phases;
     private final IqamaOverlay iqama;
     private final BlackoutOverlay blackout;
+    private final AdhanOverlay adhan;
     private final EventEngine engine;
     private final PrayerScheduler scheduler;
     private final Timer reloadTimer;
@@ -66,7 +70,8 @@ public final class AModule {
         this.phases = new PhaseResolver(provider,
                 p -> AConfig.iqamaDelay(p, config),
                 () -> AConfig.iqamaMessageSeconds(config),
-                () -> AConfig.blackoutMinutes(config));
+                () -> AConfig.blackoutMinutes(config),
+                p -> AConfig.adhanSeconds(config, AudioDuration.seconds(adhanFile(p, config))));
 
         this.engine = new EventEngine(provider,
                 () -> AConfig.beforeMinutes(config),
@@ -79,8 +84,22 @@ public final class AModule {
         this.blackout = new BlackoutOverlay(window.getOverlayZone(),
                 state -> scheduler.endBlackoutNow(state.prayer(), state.end()));
 
+        this.adhan = new AdhanOverlay(window.getOverlayZone(), i18n,
+                prayer -> AdhanStyle.from(prayer, config));
+
         this.reloadTimer = new Timer(RELOAD_DELAY_MS, e -> reload());
         this.reloadTimer.setRepeats(false);
+    }
+
+    /** Le fichier joué par AudioService pour cette prière (version Fajr si elle existe). */
+    private static String adhanFile(Prayer prayer, Function<String, String> config) {
+        if (prayer == Prayer.FAJR) {
+            String fajr = config.apply("c.audio.adhanFajr");
+            if (fajr != null && !fajr.isBlank()) {
+                return fajr;
+            }
+        }
+        return config.apply("c.audio.adhan");
     }
 
     /**
@@ -104,6 +123,7 @@ public final class AModule {
             zone.applyComponentOrientation(i18n.orientation());
             module.table.refresh();
             module.iqama.refresh();
+            module.adhan.refresh();
             module.tick();
         });
 
@@ -125,6 +145,7 @@ public final class AModule {
         controller.invalidate();
         shownDate = null;                // force la mise à jour du tableau
         shownNext = null;
+        adhan.refresh();
         tick();
     }
 
@@ -159,6 +180,7 @@ public final class AModule {
             PhaseState phase = phases.at(now);
             iqama.update(phase, now);       // se ferme quand la phase n'est plus la sienne
             blackout.update(phase);         // puis l'écran noir prend le calque
+            adhan.update(phase);            // en dernier : les autres ont libéré le calque
         } catch (IllegalStateException e) {
             countdown.update(i18n.t("a.countdown.error"), "--:--:--");
         }
