@@ -14,7 +14,7 @@ public class ContentItem {
     private Integer repetitions;     // facultatif : null si sans objet
     private boolean active;
 
-    /** Constructeur vide : nécessaire pour lire le JSON. */
+    /** Constructeur vide : nécessaire plus tard pour lire le JSON (étape 5). */
     public ContentItem() {
     }
 
@@ -29,19 +29,6 @@ public class ContentItem {
         this.active = true;
     }
 
-    /** Copie indépendante : même identifiant, mêmes valeurs. Sert de brouillon à l'éditeur admin. */
-    public ContentItem copy() {
-        ContentItem copy = new ContentItem();
-        copy.id = id;
-        copy.type = type;
-        copy.text = text;
-        copy.source = source;
-        copy.context = context;
-        copy.repetitions = repetitions;
-        copy.active = active;
-        return copy;
-    }
-
     public String getId()               { return id; }
     public ContentType getType()        { return type; }
     public String getText()             { return text; }
@@ -50,7 +37,6 @@ public class ContentItem {
     public Integer getRepetitions()     { return repetitions; }
     public boolean isActive()           { return active; }
 
-    public void setType(ContentType type)        { this.type = Objects.requireNonNull(type, "type obligatoire"); }
     public void setText(String text)             { this.text = text; }
     public void setSource(String source)         { this.source = source; }
     public void setContext(ContentContext ctx)   { this.context = ctx; }

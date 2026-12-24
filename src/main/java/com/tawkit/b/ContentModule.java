@@ -1,66 +1,44 @@
 package com.tawkit.b;
-
 import com.tawkit.b.adhkar.AdhkarController;
-import com.tawkit.b.adhkar.AdhkarSchedule;
-import com.tawkit.b.admin.ContentsTab;
-import com.tawkit.b.admin.SlidesTab;
 import com.tawkit.b.model.ContentItem;
 import com.tawkit.b.model.ContentType;
 import com.tawkit.b.rotation.ContentCoordinator;
 import com.tawkit.b.rotation.ContentRotator;
 import com.tawkit.b.rotation.PrayerContextTracker;
-import com.tawkit.b.slides.SlideLibrary;
-import com.tawkit.b.slides.SlideShowController;
 import com.tawkit.b.storage.ContentFileStore;
 import com.tawkit.b.storage.ContentManager;
 import com.tawkit.b.storage.DefaultContents;
-import com.tawkit.b.ui.ArabicFonts;
-import com.tawkit.b.ui.MarqueeBanner;
 import com.tawkit.b.ui.TextBanner;
-import com.tawkit.core.AdminTab;
 import com.tawkit.core.ConfigService;
 import com.tawkit.core.EventBus;
-import com.tawkit.core.I18n;
 import com.tawkit.core.MainWindow;
 
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import java.awt.BorderLayout;
-import java.awt.Dimension;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 
-/** Point d'entrée du module B : contenus religieux, bandeau, messages défilants, adhkar, slides et onglets admin. */
+/** Point d'entrée du module B : branche les contenus religieux dans la fenêtre principale. */
 public final class ContentModule {
 
     private static final Duration MAX_DUA_WINDOW = Duration.ofMinutes(30);
     private static final int MAX_AFTER_ADHAN_SEC = 30 * 60;
 
-    private final EventBus bus;
     private final ConfigService config;
     private final ContentManager manager;
-    private final SlideLibrary slideLibrary;
     private final TextBanner banner = new TextBanner();
-    private final MarqueeBanner ticker;
     private final ContentCoordinator coordinator;
     private final Timer timer;
 
-    private ContentModule(EventBus bus, ConfigService config, Path dataDir) {
-        this.bus = bus;
+    private ContentModule(MainWindow window, EventBus bus, ConfigService config, Path dataDir) {
         this.config = config;
         this.manager = new ContentManager(new ContentFileStore(dataDir.resolve("contents.json")));
-        this.slideLibrary = new SlideLibrary(dataDir.resolve("slides"));
         loadContents();
-        this.ticker = new MarqueeBanner(this::announcementTexts,
-                () -> config.getInt(MarqueeBanner.SPEED_KEY, MarqueeBanner.DEFAULT_SPEED));
-        this.ticker.setPreferredSize(new Dimension(0, 44));
 
         PrayerContextTracker tracker = new PrayerContextTracker(
                 Clock.systemDefaultZone(), afterAdhanDuration(config), MAX_DUA_WINDOW);
@@ -70,74 +48,25 @@ public final class ContentModule {
 
         this.timer = new Timer(0, event -> showNext());
         this.timer.setRepeats(false);
-    }
 
-    /** Étape 1 : crée le module, sans fenêtre. Permet d'obtenir les onglets admin avant l'ouverture de la fenêtre. */
-    public static ContentModule create(EventBus bus, ConfigService config, Path dataDir) {
-        Objects.requireNonNull(bus, "bus obligatoire");
-        Objects.requireNonNull(config, "config obligatoire");
-        Objects.requireNonNull(dataDir, "dataDir obligatoire");
-        return new ContentModule(bus, config, dataDir);
-    }
-
-    /** Étape 2 (thread Swing) : pose le bandeau, les adhkar et les slides dans la fenêtre, puis démarre. */
-    public void attach(MainWindow window) {
         JPanel zone = window.getBannerZone();
         zone.removeAll();                          // enlève l'étiquette provisoire
         zone.setLayout(new BorderLayout());
         zone.add(banner, BorderLayout.CENTER);
-        zone.add(ticker, BorderLayout.SOUTH);      // messages défilants : visibles seulement s'il y en a
-
-        banner.setBaseFont(ArabicFonts.forConfig(config));
-        ticker.setBaseFont(ArabicFonts.forConfig(config));
-        config.addListener("b.font", (key, value) ->            // changement de police sans redémarrage
-                SwingUtilities.invokeLater(() -> {
-                    banner.setBaseFont(ArabicFonts.forConfig(config));
-                    ticker.setBaseFont(ArabicFonts.forConfig(config));
-                }));
-
-        AdhkarController adhkar = new AdhkarController(bus, config, manager.getRepository(), window.getOverlayZone());
-        SlideShowController slides = new SlideShowController(bus, config, slideLibrary, window.getOverlayZone());
-        adhkar.setOnSequenceFinished(slides::begin);   // les slides suivent les adhkar, jusqu'à la prière suivante
-        slides.start();
-        adhkar.start();
-
-        coordinator.start();
-        showNext();
-        ticker.start();
     }
 
-    /** Raccourci : create + attach (utilisé par la démo). */
-    public static ContentModule install(MainWindow window, EventBus bus, ConfigService config, Path dataDir) {
-        ContentModule module = create(bus, config, dataDir);
-        module.attach(window);
+    /** À appeler depuis le thread Swing, avant la création du thème (pour qu'il peigne aussi le bandeau). */
+       public static ContentModule install(MainWindow window, EventBus bus, ConfigService config, Path dataDir) {
+        ContentModule module = new ContentModule(window, bus, config, dataDir);
+        module.coordinator.start();
+        new AdhkarController(bus, config, module.manager.getRepository(), window.getOverlayZone()).start();
+        module.showNext();
         return module;
     }
 
-    /** L'onglet « Contenus » de la fenêtre admin. */
-    public AdminTab adminTab(I18n i18n) {
-        return new ContentsTab(manager, i18n);
-    }
-
-    /** L'onglet « Slides » de la fenêtre admin. */
-    public AdminTab slidesTab(I18n i18n) {
-        return new SlidesTab(slideLibrary, i18n);
-    }
-
+    /** Pour l'éditeur admin (B5) : accès au gestionnaire de contenus. */
     public ContentManager getManager() {
         return manager;
-    }
-
-    /** Textes des annonces actives, dans l'ordre de la liste. Vide si les messages défilants sont désactivés. */
-    private List<String> announcementTexts() {
-        if (!AdhkarSchedule.isEnabled(config, MarqueeBanner.ENABLED_KEY)) {
-            return List.of();
-        }
-        List<String> texts = new ArrayList<>();
-        for (ContentItem item : manager.getRepository().findActiveByType(ContentType.ANNOUNCEMENT)) {
-            texts.add(item.getText());
-        }
-        return texts;
     }
 
     private void loadContents() {
