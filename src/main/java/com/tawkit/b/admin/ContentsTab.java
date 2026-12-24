@@ -63,13 +63,13 @@ public class ContentsTab implements AdminTab {
     private final JTextArea textArea = new JTextArea(5, 30);
     private final JTextField sourceField = new JTextField();
     private final JTextField repetitionsField = new JTextField();
-    private final JCheckBox activeBox = new JCheckBox("Actif", true);
+    private final JCheckBox activeBox = new JCheckBox("b.ui.active", true);
 
-    private final JButton addButton = new JButton("Ajouter");
-    private final JButton updateButton = new JButton("Modifier");
-    private final JButton deleteButton = new JButton("Supprimer");
-    private final JButton upButton = new JButton("Monter");
-    private final JButton downButton = new JButton("Descendre");
+    private final JButton addButton = new JButton("b.ui.add");
+    private final JButton updateButton = new JButton("b.ui.edit");
+    private final JButton deleteButton = new JButton("b.ui.delete");
+    private final JButton upButton = new JButton("b.ui.up");
+    private final JButton downButton = new JButton("b.ui.down");
 
     private final TextBanner preview = new TextBanner();
 
@@ -78,16 +78,17 @@ public class ContentsTab implements AdminTab {
     private final JSpinner afterPrayerMinutes = spinner(5, 1, 30);
     private final JSpinner morningMinutes = spinner(5, 1, 30);
     private final JSpinner eveningMinutes = spinner(5, 1, 30);
-    private final JCheckBox morningEnabled = new JCheckBox("Activer les adhkar du matin", true);
-    private final JCheckBox eveningEnabled = new JCheckBox("Activer les adhkar du soir", true);
+    private final JCheckBox morningEnabled = new JCheckBox("b.ui.morning", true);
+    private final JCheckBox eveningEnabled = new JCheckBox("b.ui.evening", true);
     private final JComboBox<String> fontBox = new JComboBox<>();
     private boolean fontsLoaded;
         private final JSpinner marqueeSpeed = spinner(MarqueeBanner.DEFAULT_SPEED, 10, 500);
-    private final JCheckBox marqueeEnabled = new JCheckBox("Afficher les messages défilants (annonces)", true);
+    private final JCheckBox marqueeEnabled = new JCheckBox("b.ui.marquee", true);
     public ContentsTab(ContentManager manager, I18n i18n) {
         this.i18n = i18n;
         this.manager = Objects.requireNonNull(manager, "manager obligatoire");
         build();
+        Texts.apply(root, i18n);
     }
 
     @Override
@@ -102,7 +103,10 @@ public class ContentsTab implements AdminTab {
 
     @Override
     public void load(ConfigService config) {
+        Texts.apply(root, i18n);
         model.load(manager.getRepository().findAll());
+        filterBox.removeItemAt(0);
+        filterBox.insertItemAt(i18n.t("b.ui.allTypes"), 0);
         filterBox.setSelectedIndex(0);
         refreshList(null);
 
@@ -152,7 +156,7 @@ public class ContentsTab implements AdminTab {
                 spinner.commitEdit();
             }
         } catch (ParseException e) {
-            return "Une des durées n'est pas un nombre valide.";
+            return i18n.t("b.ui.badDuration");
         }
         return null;
     }
@@ -163,14 +167,14 @@ public class ContentsTab implements AdminTab {
         root.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
         root.setPreferredSize(new Dimension(980, 640));
 
-        filterBox.addItem("Tous les types");
+        filterBox.addItem(i18n.t("b.ui.allTypes"));
         for (ContentType type : ContentType.values()) {
             filterBox.addItem(type.name());
         }
         filterBox.addActionListener(e -> refreshList(null));
 
         list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        list.setCellRenderer(new ItemRenderer());
+        list.setCellRenderer(new ItemRenderer(i18n));
         list.addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 onSelectionChanged();
@@ -192,11 +196,11 @@ public class ContentsTab implements AdminTab {
         textArea.setFont(textArea.getFont().deriveFont(18f));
 
         JPanel form = new JPanel(new GridBagLayout());
-        row(form, 0, "Type", typeBox);
-        row(form, 1, "Contexte", contextBox);
-        row(form, 2, "Texte (arabe)", new JScrollPane(textArea));
-        row(form, 3, "Source", sourceField);
-        row(form, 4, "Répétitions", repetitionsField);
+        row(form, 0, "b.ui.type", typeBox);
+        row(form, 1, "b.ui.context", contextBox);
+        row(form, 2, "b.ui.text", new JScrollPane(textArea));
+        row(form, 3, "b.ui.source", sourceField);
+        row(form, 4, "b.ui.repetitions", repetitionsField);
         row(form, 5, "", activeBox);
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
@@ -204,17 +208,17 @@ public class ContentsTab implements AdminTab {
         actions.add(updateButton);
         actions.add(deleteButton);
         
-                actions.add(new ContentsTransferBar(root, model::snapshot, imported -> {
+                actions.add(new ContentsTransferBar(i18n, root, model::snapshot, imported -> {
             model.load(imported);                    // brouillon seulement : rien n'est appliqué avant « Enregistrer »
             filterBox.setSelectedIndex(0);
             refreshList(null);
         }));
-                actions.add(new ContentsReviewBar(root, model::snapshot));
+                actions.add(new ContentsReviewBar(i18n, root, model::snapshot));
 
         preview.setForeground(Color.WHITE);
         JPanel previewPanel = new JPanel(new BorderLayout());
         previewPanel.setBackground(new Color(0x10, 0x18, 0x20));
-        previewPanel.setBorder(BorderFactory.createTitledBorder("Aperçu"));
+        previewPanel.setBorder(BorderFactory.createTitledBorder("b.ui.preview"));
         previewPanel.setPreferredSize(new Dimension(0, 130));
         previewPanel.add(preview, BorderLayout.CENTER);
 
@@ -224,16 +228,16 @@ public class ContentsTab implements AdminTab {
         center.add(previewPanel, BorderLayout.SOUTH);
 
         JPanel settings = new JPanel(new GridBagLayout());
-        settings.setBorder(BorderFactory.createTitledBorder("Réglages du module"));
-        row(settings, 0, "Durée d'un verset (secondes)", ayahSec);
-        row(settings, 1, "Durée d'un hadith (secondes)", hadithSec);
-        row(settings, 2, "Adhkar après la prière (minutes)", afterPrayerMinutes);
-        row(settings, 3, "Adhkar du matin (minutes)", morningMinutes);
-        row(settings, 4, "Adhkar du soir (minutes)", eveningMinutes);
+        settings.setBorder(BorderFactory.createTitledBorder("b.ui.module"));
+        row(settings, 0, "b.ui.ayahSec", ayahSec);
+        row(settings, 1, "b.ui.hadithSec", hadithSec);
+        row(settings, 2, "b.ui.afterPrayer", afterPrayerMinutes);
+        row(settings, 3, "b.ui.morningMin", morningMinutes);
+        row(settings, 4, "b.ui.eveningMin", eveningMinutes);
         row(settings, 5, "", morningEnabled);
         row(settings, 6, "", eveningEnabled);
-        row(settings, 7, "Police du texte arabe", fontBox);
-        row(settings, 8, "Vitesse des messages défilants (pixels par seconde)", marqueeSpeed);
+        row(settings, 7, "b.ui.font", fontBox);
+        row(settings, 8, "b.ui.speed", marqueeSpeed);
         row(settings, 9, "", marqueeEnabled);
 
         // Deux sous-onglets : sinon les réglages cachent la liste sur un petit écran.
@@ -243,8 +247,8 @@ public class ContentsTab implements AdminTab {
         JPanel settingsPage = new JPanel(new BorderLayout());
         settingsPage.add(settings, BorderLayout.NORTH);
         javax.swing.JTabbedPane pages = new javax.swing.JTabbedPane();
-        pages.addTab("Textes", contents);
-        pages.addTab("Réglages", new JScrollPane(settingsPage));
+        pages.addTab("b.ui.texts", contents);
+        pages.addTab("b.ui.settings", new JScrollPane(settingsPage));
         root.add(pages, BorderLayout.CENTER);
 
         addButton.addActionListener(e -> onAdd());
@@ -310,7 +314,7 @@ public class ContentsTab implements AdminTab {
         if (selected == null) {
             return;
         }
-        int answer = JOptionPane.showConfirmDialog(root, "Supprimer ce contenu ?", "Contenus",
+        int answer = JOptionPane.showConfirmDialog(root, i18n.t("b.ui.confirmDelete"), i18n.t("b.contents.title"),
                 JOptionPane.YES_NO_OPTION);
         if (answer == JOptionPane.YES_OPTION) {
             model.remove(selected);
@@ -376,12 +380,12 @@ public class ContentsTab implements AdminTab {
         try {
             manager.saveChanges();
         } catch (IOException e) {
-            warn("Les contenus sont pris en compte, mais n'ont pas pu être enregistrés sur le disque : " + e.getMessage());
+            warn(i18n.t("b.ui.saveFailed", e.getMessage()));
         }
     }
 
     private void warn(String message) {
-        JOptionPane.showMessageDialog(root, message, "Contenus", JOptionPane.WARNING_MESSAGE);
+        JOptionPane.showMessageDialog(root, message, i18n.t("b.contents.title"), JOptionPane.WARNING_MESSAGE);
     }
 
     private static int intOf(JSpinner spinner) {
@@ -394,13 +398,19 @@ public class ContentsTab implements AdminTab {
 
     /** Une ligne de la liste : [TYPE] début du texte, avec « (inactif) » si le contenu est désactivé. */
     private static final class ItemRenderer extends DefaultListCellRenderer {
+        private final I18n i18n;
+
+        ItemRenderer(I18n i18n) {
+            this.i18n = i18n;
+        }
+
         @Override
         public java.awt.Component getListCellRendererComponent(JList<?> list, Object value, int index,
                                                                boolean selected, boolean focus) {
             super.getListCellRendererComponent(list, value, index, selected, focus);
             ContentItem item = (ContentItem) value;
             String text = item.getText().length() > 50 ? item.getText().substring(0, 50) + "…" : item.getText();
-            setText("[" + item.getType() + "] " + text + (item.isActive() ? "" : "   (inactif)"));
+            setText("[" + item.getType() + "] " + text + (item.isActive() ? "" : "   " + i18n.t("b.ui.inactive")));
             return this;
         }
     }

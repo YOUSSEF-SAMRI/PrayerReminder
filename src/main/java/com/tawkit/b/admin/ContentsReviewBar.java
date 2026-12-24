@@ -1,6 +1,7 @@
 package com.tawkit.b.admin;
 
 import com.tawkit.b.model.ContentItem;
+import com.tawkit.core.I18n;
 import com.tawkit.b.review.ContentsLint;
 import com.tawkit.b.review.ReviewSheet;
 
@@ -27,18 +28,18 @@ import java.util.function.Supplier;
 /** Boutons « Vérifier les textes » et « Fiche de relecture » de l'onglet Contenus (tâche B12). */
 public class ContentsReviewBar extends JPanel {
 
-    private static final String TITLE = "Contenus";
-
+    private final I18n i18n;
     private final Component parent;
     private final Supplier<List<ContentItem>> currentContents;
 
-    public ContentsReviewBar(Component parent, Supplier<List<ContentItem>> currentContents) {
+    public ContentsReviewBar(I18n i18n, Component parent, Supplier<List<ContentItem>> currentContents) {
         super(new FlowLayout(FlowLayout.LEFT, 4, 0));
+        this.i18n = i18n;
         this.parent = parent;
         this.currentContents = currentContents;
 
-        JButton checkButton = new JButton("Vérifier les textes");
-        JButton sheetButton = new JButton("Fiche de relecture…");
+        JButton checkButton = new JButton("b.ui.check");
+        JButton sheetButton = new JButton("b.ui.sheet");
         checkButton.addActionListener(e -> showFindings());
         sheetButton.addActionListener(e -> saveSheet());
         add(checkButton);
@@ -49,13 +50,14 @@ public class ContentsReviewBar extends JPanel {
         List<ContentsLint.Finding> findings = ContentsLint.check(currentContents.get());
         if (findings.isEmpty()) {
             JOptionPane.showMessageDialog(parent,
-                    "Aucun problème de saisie détecté.\nCela ne remplace pas la relecture par une personne compétente.",
-                    TITLE, JOptionPane.INFORMATION_MESSAGE);
+                    i18n.t("b.ui.noProblem"),
+                    i18n.t("b.contents.title"), JOptionPane.INFORMATION_MESSAGE);
             return;
         }
         StringBuilder report = new StringBuilder();
-        report.append(ContentsLint.count(findings, ContentsLint.Level.ERREUR)).append(" erreur(s), ")
-                .append(ContentsLint.count(findings, ContentsLint.Level.AVERTISSEMENT)).append(" avertissement(s)\n\n");
+        report.append(i18n.t("b.ui.counts",
+                ContentsLint.count(findings, ContentsLint.Level.ERREUR),
+                ContentsLint.count(findings, ContentsLint.Level.AVERTISSEMENT)));
         for (ContentsLint.Finding finding : findings) {
             report.append(finding).append('\n');
         }
@@ -63,14 +65,14 @@ public class ContentsReviewBar extends JPanel {
         area.setEditable(false);
         JScrollPane scroll = new JScrollPane(area);
         scroll.setPreferredSize(new Dimension(700, 360));
-        JOptionPane.showMessageDialog(parent, scroll, TITLE + " : vérification des textes",
+        JOptionPane.showMessageDialog(parent, scroll, i18n.t("b.ui.checkTitle"),
                 JOptionPane.WARNING_MESSAGE);
     }
 
     private void saveSheet() {
         JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle("Enregistrer la fiche de relecture");
-        chooser.setFileFilter(new FileNameExtensionFilter("Page web (*.html)", "html"));
+        chooser.setDialogTitle(i18n.t("b.ui.saveSheet"));
+        chooser.setFileFilter(new FileNameExtensionFilter(i18n.t("b.ui.webPage"), "html"));
         chooser.setSelectedFile(new File("fiche-relecture.html"));
         if (chooser.showSaveDialog(parent) != JFileChooser.APPROVE_OPTION) {
             return;
@@ -81,10 +83,10 @@ public class ContentsReviewBar extends JPanel {
             Files.writeString(target,
                     ReviewSheet.toHtml(items, ContentsLint.check(items), LocalDate.now()), StandardCharsets.UTF_8);
             JOptionPane.showMessageDialog(parent,
-                    "Fiche enregistrée :\n" + target + "\nOuvre-la dans un navigateur pour l'imprimer.",
-                    TITLE, JOptionPane.INFORMATION_MESSAGE);
+                    i18n.t("b.ui.sheetSaved", target),
+                    i18n.t("b.contents.title"), JOptionPane.INFORMATION_MESSAGE);
         } catch (IOException e) {
-            JOptionPane.showMessageDialog(parent, "L'enregistrement a échoué : " + e.getMessage(), TITLE,
+            JOptionPane.showMessageDialog(parent, i18n.t("b.ui.sheetFailed", e.getMessage()), i18n.t("b.contents.title"),
                     JOptionPane.WARNING_MESSAGE);
         }
     }

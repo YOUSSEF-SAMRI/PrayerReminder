@@ -42,7 +42,6 @@ public class SlidesTab implements AdminTab {
 
     private final I18n i18n;
 
-    private static final String TITLE = "Slides";
     private static final int PREVIEW_WIDTH = 360;
     private static final int PREVIEW_HEIGHT = 220;
 
@@ -51,15 +50,16 @@ public class SlidesTab implements AdminTab {
     private final DefaultListModel<String> listModel = new DefaultListModel<>();
     private final JList<String> list = new JList<>(listModel);
     private final JLabel preview = new JLabel("", SwingConstants.CENTER);
-    private final JButton importButton = new JButton("Importer une image…");
-    private final JButton deleteButton = new JButton("Supprimer");
+    private final JButton importButton = new JButton("b.ui.importImage");
+    private final JButton deleteButton = new JButton("b.ui.delete");
     private final JSpinner seconds = new JSpinner(new SpinnerNumberModel(10, 1, 600, 1));
-    private final JCheckBox enabled = new JCheckBox("Afficher les slides après les adhkar, jusqu'à la prière suivante", true);
+    private final JCheckBox enabled = new JCheckBox("b.ui.showSlides", true);
 
     public SlidesTab(SlideLibrary library, I18n i18n) {
         this.i18n = i18n;
         this.library = Objects.requireNonNull(library, "library obligatoire");
         build();
+        Texts.apply(root, i18n);
     }
 
     @Override
@@ -74,6 +74,7 @@ public class SlidesTab implements AdminTab {
 
     @Override
     public void load(ConfigService config) {
+        Texts.apply(root, i18n);
         refreshList(null);
         seconds.setValue(Math.max(1, Math.min(600, config.getInt(SlideShowController.SECONDS_KEY, 10))));
         enabled.setSelected(AdhkarSchedule.isEnabled(config, SlideShowController.ENABLED_KEY));
@@ -92,7 +93,7 @@ public class SlidesTab implements AdminTab {
         try {
             seconds.commitEdit();
         } catch (ParseException e) {
-            return "La durée d'une slide n'est pas un nombre valide.";
+            return i18n.t("b.ui.badSlide");
         }
         return null;
     }
@@ -112,22 +113,21 @@ public class SlidesTab implements AdminTab {
         buttons.add(importButton);
         buttons.add(deleteButton);
         JPanel left = new JPanel(new BorderLayout(4, 4));
-        left.add(new JLabel("Images (jpg ou png, 1 Mo au maximum) :"), BorderLayout.NORTH);
+        left.add(new JLabel("b.ui.images"), BorderLayout.NORTH);
         left.add(new JScrollPane(list), BorderLayout.CENTER);
         left.add(buttons, BorderLayout.SOUTH);
         left.setPreferredSize(new Dimension(380, 0));
 
-        preview.setBorder(BorderFactory.createTitledBorder("Aperçu"));
+        preview.setBorder(BorderFactory.createTitledBorder("b.ui.preview"));
         preview.setPreferredSize(new Dimension(PREVIEW_WIDTH + 40, PREVIEW_HEIGHT + 40));
 
         JPanel settings = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
-        settings.setBorder(BorderFactory.createTitledBorder("Réglages"));
+        settings.setBorder(BorderFactory.createTitledBorder("b.ui.settings"));
         settings.add(enabled);
-        settings.add(new JLabel("Durée d'une slide (secondes) :"));
+        settings.add(new JLabel("b.ui.slideSec"));
         settings.add(seconds);
 
-        JLabel note = new JLabel("Les images ajoutées ou supprimées sont prises en compte tout de suite. "
-                + "Les réglages ci-dessus sont appliqués avec « Enregistrer ».");
+        JLabel note = new JLabel("b.ui.slidesNote");
 
         JPanel bottom = new JPanel(new BorderLayout(4, 4));
         bottom.add(settings, BorderLayout.CENTER);
@@ -144,7 +144,7 @@ public class SlidesTab implements AdminTab {
 
     private void onImport() {
         JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle("Importer une image");
+        chooser.setDialogTitle(i18n.t("b.ui.importImageTitle"));
         chooser.setFileFilter(new FileNameExtensionFilter("Images (jpg, png)", "jpg", "jpeg", "png"));
         if (chooser.showOpenDialog(root) != JFileChooser.APPROVE_OPTION) {
             return;
@@ -153,7 +153,7 @@ public class SlidesTab implements AdminTab {
         if (result.ok()) {
             refreshList(result.stored().getFileName().toString());
         } else {
-            JOptionPane.showMessageDialog(root, "Image refusée : " + result.message(), TITLE,
+            JOptionPane.showMessageDialog(root, i18n.t("b.ui.imageRefused", result.message()), i18n.t("b.slides.title"),
                     JOptionPane.WARNING_MESSAGE);
         }
     }
@@ -163,7 +163,7 @@ public class SlidesTab implements AdminTab {
         if (selected == null) {
             return;
         }
-        int answer = JOptionPane.showConfirmDialog(root, "Supprimer « " + selected + " » ?", TITLE,
+        int answer = JOptionPane.showConfirmDialog(root, i18n.t("b.ui.confirmDeleteImage", selected), i18n.t("b.slides.title"),
                 JOptionPane.YES_NO_OPTION);
         if (answer == JOptionPane.YES_OPTION) {
             library.delete(selected);
@@ -180,7 +180,7 @@ public class SlidesTab implements AdminTab {
             if (image.isPresent()) {
                 preview.setIcon(new ImageIcon(scaled(image.get())));
             } else {
-                preview.setText("Image illisible : elle sera ignorée.");
+                preview.setText(i18n.t("b.ui.unreadable"));
             }
         }
         updateButtons();
